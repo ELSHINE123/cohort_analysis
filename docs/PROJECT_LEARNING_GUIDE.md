@@ -1,0 +1,356 @@
+# SaaS Cohort Retention & Churn Early-Warning System
+## Comprehensive Architectural & Concept Learning Guide
+
+> **Document Purpose:** A persistent, living reference guide documenting the architectural principles, software design patterns, and engineering concepts covered throughout this project. Updated continuously as each phase progresses.
+
+---
+
+## Table of Contents
+1. [System Vision & Analytical Architecture](#1-system-vision--analytical-architecture)
+2. [Python Environment & Infrastructure (Phase 0)](#2-python-environment--infrastructure-phase-0)
+   - [Virtual Environments (`.venv`)](#virtual-environments-venv)
+   - [Dependency Management (`requirements.txt`)](#dependency-management-requirementstxt)
+   - [Repository Hygiene & Zero Trust (`.gitignore`, `.env.example`)](#repository-hygiene--zero-trust-gitignore-envexample)
+   - [Project Scaffolding & The Decoupled `/src` Pattern](#project-scaffolding--the-decoupled-src-pattern)
+3. [Edge Schema Validation with Pydantic (Phase 0)](#3-edge-schema-validation-with-pydantic-phase-0)
+   - [Why Validate at the Application Edge?](#why-validate-at-the-application-edge)
+   - [BaseModel vs. Standard Python Classes](#basemodel-vs-standard-python-classes)
+   - [Field Constraints (`ge=0`, `...`, `default`)](#field-constraints-ge0---default)
+   - [Enums (`str, Enum`) for Categorical Integrity](#enums-str-enum-for-categorical-integrity)
+   - [Nullable Fields (`Optional[T]`)](#nullable-fields-optionalt)
+4. [The 3 Canonical Data Contracts](#4-the-3-canonical-data-contracts)
+   - [`SubscriptionRecord`](#subscriptionrecord)
+   - [`ProductEventRecord`](#producteventrecord)
+   - [`SupportTicketRecord`](#supportticketrecord)
+5. [The Behavioral Churn Scoring Engine (Mathematical Blueprint)](#5-the-behavioral-churn-scoring-engine-mathematical-blueprint)
+6. [Synthetic Data Engineering & Simulation (Phase 1)](#6-synthetic-data-engineering--simulation-phase-1)
+   - [Why Synthetic Generation over Static Datasets?](#why-synthetic-generation-over-static-datasets)
+   - [Ground Truth (Latent Variables) vs. Observable Production Schemas](#ground-truth-latent-variables-vs-observable-production-schemas)
+   - [The 3 Behavioral Customer Personas](#the-3-behavioral-customer-personas)
+   - [Python Date & Time Mechanics (`date`, `timedelta`, `weekday`)](#python-date--time-mechanics-date-timedelta-weekday)
+   - [The Module Execution Flag (`python -m`)](#the-module-execution-flag-python--m)
+   - [Storage Architecture: CSV vs. Apache Parquet](#storage-architecture-csv-vs-apache-parquet)
+7. [Cohort Analytics Theory & CTE Architecture (Phase 2)](#7-cohort-analytics-theory--cte-architecture-phase-2)
+   - [The Bathtub Fallacy vs. Cohort Isolation](#the-bathtub-fallacy-vs-cohort-isolation)
+   - [The 3 Axes of Cohort Analytics (Origin, Offset, Metric)](#the-3-axes-of-cohort-analytics-origin-offset-metric)
+   - [Why the Cohort Matrix Forms a Triangle](#why-the-cohort-matrix-forms-a-triangle)
+   - [The 3 Analytical Reading Perspectives (Horizontal, Vertical, Diagonal)](#the-3-analytical-reading-perspectives-horizontal-vertical-diagonal)
+   - [Logo Retention vs. Net Dollar Retention (NDR) & Negative Net Churn](#logo-retention-vs-net-dollar-retention-ndr--negative-net-churn)
+   - [Common Table Expressions (CTEs): Eliminating the Subquery Pyramid of Doom](#common-table-expressions-ctes-eliminating-the-subquery-pyramid-of-doom)
+   - [The 4-Step CTE Pipeline for Cohort Analytics](#the-4-step-cte-pipeline-for-cohort-analytics)
+8. [Learning Milestones & Changelog](#8-learning-milestones--changelog)
+
+---
+
+## 1. System Vision & Analytical Architecture
+
+### The Business Problem
+In subscription software businesses (SaaS), customer churn is the primary growth killer. Most churn is **"silent churn"**—customers do not call to cancel; instead, their active seat utilization declines, login frequency fades, and unaddressed support friction accumulates over weeks before the contract lapses.
+
+### The Solution: An Analytical Processing System
+Rather than creating an ad-hoc dashboard script that mixes data cleaning, SQL queries, and chart code in one giant file, this project is engineered as a **decoupled 3-tier processing pipeline**:
+
+```text
+┌─────────────────────────────────┐
+│       1. INGESTION LAYER        │  • CSV & Parquet File Uploads
+│      (Pluggable Adapters)       │  • REST API Webhook Payloads (FastAPI)
+└────────────────┬────────────────┘  • Synthetic SaaS Source Simulator (500 B2B Accounts)
+                 │
+                 ▼
+┌─────────────────────────────────┐
+│    2. VALIDATION & SQL CORE     │  • Pydantic Edge Contracts (Strict types, limits, enums)
+│    (In-Process DuckDB OLAP)     │  • Pure SQL Window Functions (Cohort retention & MRR waterfalls)
+└────────────────┬────────────────┘  • Multi-factor Behavioral Decay Scoring (0–100 Health Index)
+                 │
+                 ▼
+┌─────────────────────────────────┐
+│      3. ACQUISITION LAYER       │  • Interactive Streamlit Control Center & Plotly Heatmaps
+│     (Multi-Channel Outputs)     │  • Programmatic FastAPI JSON / CSV Endpoints
+└─────────────────────────────────┘  • Automated Churn Alerts (Slack / Webhook JSON Payloads)
+```
+
+**Key Architectural Principle:** The Analytical SQL Engine does not care whether data arrived via CSV, REST API, or an automated test feed. As long as the data satisfies the canonical Pydantic contract, the analytics execute deterministically.
+
+---
+
+## 2. Python Environment & Infrastructure (Phase 0)
+
+### Virtual Environments (`.venv`)
+* **What is it?** A self-contained folder that houses a specific Python interpreter and its downloaded third-party libraries (`site-packages`).
+* **Why do we need it?** 
+  * **Isolation:** Prevents package conflicts between projects (e.g., Project A needing Pandas 1.5 while Project B needs Pandas 2.2).
+  * **Zero System Pollution:** Installing packages globally onto your host OS can break system tools or cause permission collisions.
+* **How activation works:** 
+  * Running `source .venv/Scripts/activate` (Git Bash) or `.\.venv\Scripts\Activate.ps1` (PowerShell) prefixes your system `$PATH` so the terminal's `python` and `pip` commands point to `.venv/Scripts/` rather than the computer's global Python.
+  * Verified by: `which python` in Git Bash.
+
+### Dependency Management (`requirements.txt`)
+* **What is it?** The single source of truth manifest listing every external library required to run the project.
+* **Why `>=` (Greater-Than-or-Equal-To)?**
+  * Using `>=` (e.g. `duckdb>=1.1.3`, `pydantic>=2.10.0`) guarantees a modern minimum baseline while allowing `pip` to automatically resolve the newest pre-built binary wheel compatible with modern Python 3.13 on Windows.
+  * Avoids dependency drift while eliminating the need for local C++ compiler tools.
+
+### Repository Hygiene & Zero Trust (`.gitignore`, `.env.example`)
+* **`.gitignore`:**
+  * **The Problem:** Git tracks every file in a directory by default. Without `.gitignore`, running `git add .` would commit hundreds of megabytes of third-party `.venv` binaries, temporary databases, and caches.
+  * **The Rule:** Never commit binaries, environment folders, compiled bytecode (`__pycache__`), or local database files (`*.duckdb`).
+* **`.env.example` vs `.env` (Zero Trust Security):**
+  * **The Problem:** Hardcoding API keys, database paths, or webhook secrets inside code causes security breaches when pushed to public GitHub repositories.
+  * **The Solution:** Real credentials live exclusively in a local `.env` file (which is ignored by Git). A public `.env.example` file is committed as a safe blueprint showing team members which environment variable names are expected.
+
+### Project Scaffolding & The Decoupled `/src` Pattern
+* **The `/src` Directory:** Houses the core, reusable Python logic. By placing code inside `src/`, code can be shared cleanly across the Streamlit UI, the FastAPI server, and automated Pytest suites without circular imports.
+* **What is `__init__.py`?** An empty file that tells Python: *"Treat this directory as an importable module."* This allows syntax like `from src.schemas import SubscriptionRecord`.
+
+---
+
+## 3. Edge Schema Validation with Pydantic (Phase 0)
+
+### Why Validate at the Application Edge?
+In traditional data pipelines, data cleaning happens deep inside database queries or script logic. If a row contains negative revenue (`mrr_usd = -500`), the database either crashes or silently corrupts executive reports.
+
+**Edge Validation Principle:** Validate data at the system boundary before it ever reaches storage. Bad records are rejected immediately with row-level error diagnostics.
+
+### BaseModel vs. Standard Python Classes
+In normal Python:
+```python
+class UnsafeRecord:
+    def __init__(self, mrr):
+        self.mrr = mrr
+
+# Standard Python allows this bad data without complaint:
+bad_data = UnsafeRecord(mrr="not-a-number")
+```
+
+In Pydantic:
+```python
+from pydantic import BaseModel
+
+class SafeRecord(BaseModel):
+    mrr: float
+
+# Pydantic immediately halts with a ValidationError:
+# "Input should be a valid number, unable to parse string as a number"
+```
+
+Inheriting from `BaseModel` provides:
+1. **Runtime Type Enforcement & Coercion:** Validates and automatically converts compatible types (e.g., parsing ISO string `"2026-01-15"` into a real `datetime.date` object).
+2. **Declarative Constraints:** Expresses business validation rules right in the field definition.
+3. **Serialization:** Provides built-in methods like `.model_dump()` (Python dictionary) and `.model_dump_json()` (JSON string).
+
+### Field Constraints (`ge=0`, `...`, `default`)
+* **`Field(...)` (The Ellipsis):** Indicates that the field is **strictly required**. If the incoming data omits it, validation fails.
+* **`ge=0` (Greater than or Equal to 0):** Enforces non-negative numerical bounds (e.g., revenue, active user counts, failed payments).
+* **`ge=1`:** Enforces positive non-zero minimums (e.g., a customer must have at least 1 contracted seat).
+* **`default=value`:** Specifies a fallback value if the data source omits that column (e.g., `failed_payment_count: int = Field(default=0, ge=0)`).
+
+### Enums (`str, Enum`) for Categorical Integrity
+* **What is it?** A restricted set of named constants.
+* **Why `(str, Enum)`?**
+  ```python
+  class PlanTier(str, Enum):
+      STARTER = "Starter"
+      GROWTH = "Growth"
+      ENTERPRISE = "Enterprise"
+  ```
+  * Inheriting from `str` ensures the enum behaves as a standard string for JSON serialization, DuckDB queries, and display widgets.
+  * Any unapproved value (e.g. `"Free"`, `"pro"`, `"Enterprise Plus"`) is rejected at validation time.
+
+### Nullable Fields (`Optional[T]`)
+* In data pipelines, some fields are legitimately empty. For example, an open support ticket has not been resolved yet, so its `resolution_hours` has no value.
+* We express this using Python's `typing.Optional`:
+  ```python
+  resolution_hours: Optional[float] = Field(
+      default=None, 
+      ge=0, 
+      description="Hours taken to resolve ticket, null if still open"
+  )
+  ```
+* This tells Pydantic: *"If null/missing, assign `None`. If a number is present, ensure it is $\ge 0$."*
+
+---
+
+## 4. The 3 Canonical Data Contracts
+
+All downstream analytics (DuckDB queries, cohort matrices, and early-warning scores) run on top of these three validated schemas defined in `src/schemas.py`:
+
+### `SubscriptionRecord`
+* **File Location:** `src/schemas.py`
+* **Purpose:** Financial, contractual, and account-level status tracking.
+* **Fields:**
+  * `account_id: str` — Unique account identifier (e.g., `"ACC-1001"`).
+  * `account_name: str` — Company name.
+  * `plan_tier: PlanTier` — Categorical tier (`Starter`, `Growth`, `Enterprise`).
+  * `signup_date: date` — Account cohort origin date.
+  * `billing_month: date` — Longitudinal monthly snapshot timestamp.
+  * `mrr_usd: float (ge=0)` — Monthly Recurring Revenue.
+  * `contracted_seats: int (ge=1)` — Licensed user seats.
+  * `failed_payment_count: int (default=0, ge=0)` — Billing friction signal.
+  * `status: Status` — Account state (`Active`, `Churned`).
+
+### `ProductEventRecord`
+* **File Location:** `src/schemas.py`
+* **Purpose:** Daily user behavior, product engagement, and feature adoption.
+* **Fields:**
+  * `account_id: str` — Foreign key referencing `SubscriptionRecord`.
+  * `event_date: date` — Date of usage activity.
+  * `active_users: int (ge=0)` — Unique active users on that date.
+  * `login_count: int (ge=0)` — Total user login sessions.
+  * `feature_clicks: int (ge=0)` — Core feature interactions.
+
+### `SupportTicketRecord`
+* **File Location:** `src/schemas.py`
+* **Purpose:** Customer friction, ticket urgency, and operational resolution lag.
+* **Fields:**
+  * `ticket_id: str` — Unique ticket identifier (e.g., `"TCK-5001"`).
+  * `account_id: str` — Foreign key referencing `SubscriptionRecord`.
+  * `created_date: date` — When the ticket was created.
+  * `priority: TicketPriority` — Urgency (`Low`, `Medium`, `High`, `Urgent`).
+  * `resolution_hours: Optional[float] (default=None, ge=0)` — Resolution turnaround.
+  * `status: TicketStatus` — Ticket state (`Open`, `Pending`, `Resolved`, `Closed`).
+
+---
+
+## 5. The Behavioral Churn Scoring Engine (Mathematical Blueprint)
+
+The core analytical engine combines leading behavioral indicators into a single, actionable **0–100 Health Score**:
+
+$$\text{Health Score} = 0.50 \times \text{Usage Health} + 0.30 \times \text{Support Health} + 0.20 \times \text{Billing Health}$$
+
+### 1. Usage Decay (50% Weight)
+* **The Principle:** Measures the ratio between the recent rolling 14-day average utilization against the account's prior 45-day baseline.
+* **The Formula:**
+  $$\text{Seat Utilization} = \frac{\text{Active Users}}{\text{Contracted Seats}}$$
+  $$\text{Usage Ratio} = \frac{\text{Rolling 14-Day Average Active Users}}{\text{Prior 45-Day Baseline Average Active Users}}$$
+* If the ratio drops significantly below 1.0, the Usage Health sub-score penalizes the account heavily.
+
+### 2. Support Friction (30% Weight)
+* **The Principle:** Measures unresolved high-friction interactions.
+* **Penalties:**
+  * Number of currently open `Urgent` or `High` tickets.
+  * Average resolution lag exceeding 48 hours.
+
+### 3. Billing Health (20% Weight)
+* **The Principle:** Measures involuntary churn risk.
+* **Penalties:** Consecutive failed payment retries (`failed_payment_count > 0`) or seat contraction history.
+
+### Actionable Tiers
+| Tier | Score Range | Primary Action |
+| :--- | :--- | :--- |
+| 🟢 **Healthy** | $70 \text{--} 100$ | Qualified for seat expansion & upsell outreach. |
+| 🟡 **Watch** | $40 \text{--} 69$ | Customer Success alerts; check recent ticket or login decline. |
+| 🔴 **Critical** | $0 \text{--} 39$ | Immediate executive intervention; high churn probability. |
+
+---
+
+## 6. Synthetic Data Engineering & Simulation (Phase 1)
+
+### Why Synthetic Generation over Static Datasets?
+Most public datasets (e.g. from Kaggle) are static snapshots that lack:
+1. **Multi-table Referential Integrity:** Real SaaS systems connect financial subscriptions, daily login telemetry, and support tickets to the same primary account key.
+2. **Behavioral Leading Indicators:** Real churners produce distinct behavioral symptoms (login decay, urgent support escalations, billing retry failures) weeks before contract cancellation.
+Building a deterministic simulator allows us to benchmark and stress-test our early-warning SQL models against known ground truth.
+
+### Ground Truth (Latent Variables) vs. Observable Production Schemas
+* **Observable Schemas (`src/schemas.py`):** In real production, databases only record observable facts: `account_id`, `mrr_usd`, `active_users`, `status`. No customer arrives with a label saying `persona = "silent_churn"`.
+* **The Simulator's Puppet Master:** `persona` is a **latent (hidden) variable** known only to `src/generator.py`. It instructs the simulation how to behave so our downstream SQL analytics have realistic patterns to detect.
+
+### The 3 Behavioral Customer Personas
+1. **Healthy (~65%):** High seat utilization ($65\%\text{--}95\%$), steady logins (2–4 logins/user), rare support tickets (0–2/year, resolved in $<18$h), 100% on-time billing.
+2. **Silent Churn (~20%):** Active usage initially, followed by a steep **35-day decay curve** before contract expiration where logins and seat utilization collapse by $75\%\text{--}90\%$. Critically, they file **zero support tickets** (silent abandonment).
+3. **Friction Churn (~15%):** High ticket velocity (3–7 tickets), severe urgency (`High`/`Urgent`), prolonged resolution latency ($>48$h) or unresolved states (`Open`), and failed billing retries in the final month.
+
+### Python Date & Time Mechanics (`date`, `timedelta`, `weekday`)
+* **`date(year, month, day)` (The Calendar Pin):** Represents a discrete calendar day without timezone, hour, or minute overhead.
+* **`timedelta(days=X)` (Turning the Calendar Pages):** In Python, you cannot write `today + 5` because Python does not know if 5 means minutes, hours, or years. `timedelta(days=X)` is the explicit time-offset operator used to step forward or backward in time (`signup_date + timedelta(days=offset)`).
+* **Date Subtraction (`(end_date - start_date).days`):** Subtracting two `date` objects yields a `timedelta`. Appending `.days` extracts the plain integer count of elapsed calendar days.
+* **`current_date.weekday()` (Weekend Throttling):** Returns an integer from `0` (Monday) to `6` (Sunday). The boolean condition `current_date.weekday() >= 5` reliably identifies Saturdays and Sundays, allowing the simulator to throttle workplace SaaS logins by $85\%$ to model real-world weekly waves.
+* **The Churn Countdown Clock:** `days_before_end = total_days - day_offset` calculates the exact number of days remaining before an account cancels, triggering the 35-day decay window for silent churners.
+
+### Python Systems & Memory Architecture
+* **The `os` Module & `os.makedirs(..., exist_ok=True)`:** Interacts with the host OS filesystem. `exist_ok=True` is the critical safety switch: without it, Python crashes with a `FileExistsError` if the output folder already exists on disk.
+* **Why `random` over `numpy` for Procedural Generation:**
+  * NumPy creates specialized C-types (`np.int64`, `np.datetime64`, `np.float64`) that frequently cause serialization warnings, timezone bugs, or Pydantic validation headaches.
+  * Python's built-in `random` produces native Python `int`, `float`, and `date` objects that map into Pydantic models with zero conversion friction.
+  * NumPy is designed for bulk vectorized array math; procedural generation (where row $N$ depends on business logic rules from row $N-1$) is simpler and cleaner in pure Python.
+* **The Role of `typing` (`List`, `Dict`, `Any`):** `typing` is an **annotation label**, not a data structure. The data in memory is standard Python lists and dictionaries (`[{...}]`). The type hints exist for IDEs (VS Code/Pylance) to provide autocomplete and catch type errors before execution.
+* **The High-Performance 3-Step Generation Pattern:**
+  * *The Anti-Pattern:* Appending rows directly to a Pandas DataFrame in a `for` loop causes $O(N^2)$ memory reallocation (Pandas copies the entire DataFrame in memory every single iteration).
+  * *The Senior Engineer Pattern:* Append lightweight native dictionaries to a standard Python list ($O(1)$ amortized) $\rightarrow$ validate through Pydantic $\rightarrow$ convert the validated objects into a Pandas DataFrame in **one single batch** at the end.
+* **Enum Serialization with Lambdas:**
+  * Parquet and CSV files cannot natively store raw Python `Enum` objects.
+  * Using `.apply(lambda x: x.value if hasattr(x, "value") else str(x))` safely extracts the underlying string (e.g. `"Starter"` instead of `<PlanTier.STARTER: 'Starter'>`) before saving to disk.
+
+### The Module Execution Flag (`python -m`)
+* **The Trap:** Running `python src/generator.py` sets `sys.path[0]` to `src/`. From there, `from src.schemas import ...` looks for `src/src/schemas.py` and fails with `ModuleNotFoundError: No module named 'src'`.
+* **The Solution:** Running `python -m src.generator` executes the module while anchoring Python's import search path at the **project root** (`cohort_analysis/`).
+
+### Storage Architecture: CSV vs. Apache Parquet
+* **CSV (Row-Oriented):** Stored as plain text line-by-line. Slow for analytical aggregation queries because the computer must read every byte of every column to find a single field.
+* **Parquet (Column-Oriented):** Stored as binary column chunks with dictionary encoding and Snappy compression. DuckDB reads only the requested columns, skipping unneeded data entirely.
+* **Real Project Footprint:**
+  * `product_events.csv`: `2.73 MB` $\rightarrow$ `product_events.parquet`: `324 KB` (**8.4x compression**)
+  * `subscriptions.csv`: `259 KB` $\rightarrow$ `subscriptions.parquet`: `28 KB` (**9.2x compression**)
+
+---
+
+## 7. Cohort Analytics Theory & CTE Architecture (Phase 2)
+
+### The Bathtub Fallacy vs. Cohort Isolation
+* **The Fallacy:** Relying solely on aggregate top-line metrics (e.g., "Total Active Accounts grew by 5%") hides critical business flaws. If marketing pours in 100 new accounts while 50 old accounts cancel, net count grows, but the product is bleeding customers.
+* **The Solution:** Cohort analysis isolates customers by their signup window ("birth date") into separate cohorts, tracking each group's behavior over time to expose exactly when and why accounts churn.
+
+### The 3 Axes of Cohort Analytics (Origin, Offset, Metric)
+1. **Origin Cohort (Y-Axis):** The customer group's creation month (`2025-01`, `2025-02`, etc.).
+2. **Lifecycle Month Offset (X-Axis):** Normalized age elapsed since signup:
+   * **$M_0$:** The signup month (baseline: always 100%).
+   * **$M_1$:** 1 month post-signup.
+   * **$M_k$:** $k$ months post-signup.
+   * *Why normalize to offsets?* It provides an apples-to-apples comparison of retention curves across different calendar periods, eliminating seasonal bias.
+3. **The Target Metric (Cell Values):**
+   * **Logo Retention (%):** Count of active accounts remaining $\div$ starting accounts at $M_0$.
+   * **Net Dollar Retention / NDR (%):** Active MRR generated $\div$ starting MRR at $M_0$.
+
+### Why the Cohort Matrix Forms a Triangle
+Older cohorts (e.g. Jan 2025) have lived for 12 months ($M_0$ to $M_{11}$), while newer cohorts (e.g. Nov 2025) have only lived for 2 months ($M_0$ and $M_1$). Because future months have not yet occurred for newer accounts, the matrix naturally creates an upper-left triangle heatmap.
+
+### The 3 Analytical Reading Perspectives (Horizontal, Vertical, Diagonal)
+* **Horizontal ($\longrightarrow$ Aging Curve):** Read a single row across time. Highlights customer drop-off milestones: onboarding cliff at $M_1$, followed by long-term retention stabilization.
+* **Vertical ($\downarrow$ Product Evolution):** Compare down a single offset column (e.g., $M_1$ across all cohorts). Tests whether product enhancements, feature additions, or onboarding improvements are making newer cohorts retain better than older ones.
+* **Diagonal ($\searrow$ Calendar Shocks):** A diagonal line represents the exact same calendar month across all cohorts. If every cohort drops simultaneously on the same diagonal, the issue is an external shock (e.g. service outage, competitor launch, or price increase), not an onboarding flaw.
+
+### Logo Retention vs. Net Dollar Retention (NDR) & Negative Net Churn
+* **Logo Retention:** Strictly bounded between $0\%$ and $100\%$ (you cannot have more companies than you started with).
+* **Net Dollar Retention (NDR):** Can easily exceed $100\%$.
+* **Negative Net Churn (The SaaS Holy Grail):** When account expansions, upgrades, and seat additions among retaining customers generate more new revenue than the revenue lost from churned accounts.
+  * *Example:* 10 accounts start at \$100/mo (\$1,000 MRR). At $M_6$, 2 accounts churn (Logo Retention = 80%). The remaining 8 accounts expand to \$160/mo (\$1,280 MRR). NDR is $128\%$!
+
+### Common Table Expressions (CTEs): Eliminating the Subquery Pyramid of Doom
+* **What is a CTE?** A temporary, named logical scratchpad table declared using `WITH cte_name AS (...)` that exists only during query execution.
+* **Why CTEs?** Replaces nested, inside-out subqueries with a clean, top-to-bottom storytelling structure.
+* **Syntax Rules:** Single `WITH` keyword at the top; individual CTEs separated by commas; no trailing comma before the final `SELECT`.
+* **DuckDB Optimization:** DuckDB treats CTEs as zero-copy logical views inlined into its vectorized C++ engine, with zero memory overhead and zero disk spill penalties.
+
+### The 4-Step CTE Pipeline for Cohort Analytics
+```text
+account_cohorts (Find M0) ──> cohort_starting_sizes (Count M0 baselines)
+                                          │
+                                          ▼
+monthly_activity (Compute month_offset) ──> FINAL SELECT (Divide & compute Logo % and NDR %)
+```
+
+---
+
+## 8. Learning Milestones & Changelog
+
+| Date | Phase | Key Milestone Completed | Concepts Mastered |
+| :--- | :--- | :--- | :--- |
+| **Nov 2026** | **Phase 0** | System Scaffolding & Edge DDL | `.venv` isolation, `requirements.txt` versioning, Git hygiene, decoupled `/src` architecture, Pydantic `BaseModel`, `Field` constraints, `str, Enum`, `Optional[T]`. |
+| **Nov 2026** | **Phase 1** | Synthetic SaaS Data Simulator | Latent variables vs observable schemas, Faker & deterministic seeding (`seed=42`), behavioral persona modeling (Healthy, Silent Churn, Friction Churn), `timedelta` calendar stepping, weekend cyclic waves, Python `-m` module execution, Row vs Column-oriented storage (CSV vs Parquet), 9x Parquet compression. |
+| *Upcoming* | **Phase 2** | DuckDB SQL Analytics Core | Columnar OLAP execution, cohort retention matrices, SQL `LAG()` window functions, MRR waterfalls. |
+| *Upcoming* | **Phase 3** | Behavioral Scoring Engine | Rolling window aggregations in SQL, multi-factor health index computation, risk tier assignment. |
+| *Upcoming* | **Phase 4** | Ingestion Adapters | Pluggable file parsers, CSV/Parquet adapters, API batch payload handlers. |
+| *Upcoming* | **Phase 5** | Output Acquisition Layer | FastAPI REST endpoints, JSON alert formatting, Plotly heatmap & waterfall generators. |
+| *Upcoming* | **Phase 6** | Streamlit UI & Automated Testing | Interactive control center, dynamic SQL weight sliders, Pytest automated testing. |
+| *Upcoming* | **Phase 7** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
+
