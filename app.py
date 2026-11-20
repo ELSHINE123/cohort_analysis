@@ -76,6 +76,25 @@ st.markdown("""
         font-weight: 600 !important;
         font-size: 0.95rem !important;
     }
+
+    /* High-contrast, bold Download Button */
+    div.stDownloadButton > button {
+        background-color: #6366F1 !important;
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+        font-size: 0.95rem !important;
+        padding: 10px 24px !important;
+        border-radius: 8px !important;
+        border: 1px solid #818CF8 !important;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35) !important;
+        transition: all 0.2s ease !important;
+    }
+    div.stDownloadButton > button:hover {
+        background-color: #4F46E5 !important;
+        border-color: #A5B4FC !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 16px rgba(99, 102, 241, 0.5) !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -288,13 +307,29 @@ with tab2:
     fig_waterfall.update_layout(
         height=480,
         barmode="relative",
-        margin=dict(l=20, r=20, t=30, b=20),
+        margin=dict(l=65, r=65, t=40, b=50),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(color="#CBD5E1"),
-        xaxis=dict(title="Billing Month", gridcolor="rgba(255,255,255,0.06)"),
-        yaxis=dict(title="Monthly MRR Movement ($)", gridcolor="rgba(255,255,255,0.06)"),
-        yaxis2=dict(title="Total Ending MRR ($)", overlaying="y", side="right", gridcolor="rgba(255,255,255,0.06)"),
+        xaxis=dict(
+            title=dict(text="<b>Billing Month</b>", font=dict(color="#F8FAFC", size=13)),
+            tickfont=dict(size=12, color="#F8FAFC", family="Arial Black"),
+            gridcolor="rgba(255,255,255,0.06)"
+        ),
+        yaxis=dict(
+            title=dict(text="<b>Monthly MRR Movement ($)</b>", font=dict(color="#F8FAFC", size=13)),
+            tickfont=dict(size=11, color="#CBD5E1"),
+            tickprefix="$",
+            gridcolor="rgba(255,255,255,0.06)"
+        ),
+        yaxis2=dict(
+            title=dict(text="<b>Total Ending MRR ($)</b>", font=dict(color="#818CF8", size=13)),
+            tickfont=dict(size=11, color="#818CF8"),
+            tickprefix="$",
+            overlaying="y",
+            side="right",
+            gridcolor="rgba(255,255,255,0.06)"
+        ),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
     )
     st.plotly_chart(fig_waterfall, use_container_width=True)
@@ -402,14 +437,28 @@ with tab3:
             },
             title="<b>MRR Exposure by Plan Tier ($)</b>"
         )
+        # Force text on bars to be bold, white, and clearly visible
+        fig_bar.update_traces(
+            textfont=dict(size=12, color="#FFFFFF", family="Arial Black"),
+            textposition="inside"
+        )
         fig_bar.update_layout(
             height=320, 
-            margin=dict(l=60, r=20, t=40, b=40),
+            margin=dict(l=65, r=20, t=40, b=50),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font=dict(color="#CBD5E1"),
-            xaxis=dict(title="Subscription Plan", gridcolor="rgba(255,255,255,0.06)"),
-            yaxis=dict(title="Total Revenue ($)", gridcolor="rgba(255,255,255,0.06)"),
+            xaxis=dict(
+                title=dict(text="<b>Subscription Plan Tier</b>", font=dict(color="#F8FAFC", size=13)),
+                tickfont=dict(size=13, color="#F8FAFC", family="Arial Black"),
+                gridcolor="rgba(255,255,255,0.06)"
+            ),
+            yaxis=dict(
+                title=dict(text="<b>Total Revenue ($)</b>", font=dict(color="#F8FAFC", size=13)),
+                tickfont=dict(size=12, color="#CBD5E1"),
+                tickprefix="$",
+                gridcolor="rgba(255,255,255,0.06)"
+            ),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_bar, use_container_width=True)
