@@ -17,20 +17,51 @@ st.set_page_config(
 # Custom CSS for crisp card metrics and executive aesthetics
 st.markdown("""
 <style>
+    /* Compact, elegant title that does not overflow */
+    h1 {
+        font-size: 1.75rem !important;
+        font-weight: 800 !important;
+        padding-top: 0rem !important;
+        margin-bottom: 0.2rem !important;
+        letter-spacing: -0.5px !important;
+    }
+    
+    /* Beautiful bordered KPI Cards with proper padding and background */
+    div[data-testid="stMetric"] {
+        background-color: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 12px 14px !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    div[data-testid="stMetric"]:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        transform: translateY(-2px);
+    }
+
+    /* KPI Value formatting to fit comfortably in 6 columns */
     div[data-testid="stMetricValue"] {
-        font-size: 1.8rem;
-        font-weight: 700;
+        font-size: 1.35rem !important;
+        font-weight: 700 !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
     }
+    
+    /* KPI Label formatting */
     div[data-testid="stMetricLabel"] {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: #888888;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        color: #9e9e9e !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        margin-bottom: 4px !important;
     }
-    .metric-container {
-        border-radius: 8px;
-        padding: 12px;
-        background-color: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+
+    /* KPI Delta formatting */
+    div[data-testid="stMetricDelta"] {
+        font-size: 0.75rem !important;
+        font-weight: 500 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -77,12 +108,12 @@ st.caption("Powered by DuckDB In-Process OLAP • Vectorized SQL Window Function
 
 # KPI Ribbon
 kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
-kpi1.metric("Annual Run Rate (ARR)", f"${annual_run_rate / 1_000_000:.2f}M")
-kpi2.metric("Current Ending MRR", f"${total_mrr:,.2f}", delta=f"${net_change:,.2f} MoM")
-kpi3.metric("Average ARPU", f"${arpu:,.2f} / mo")
+kpi1.metric("Annual ARR", f"${annual_run_rate / 1_000_000:.2f}M")
+kpi2.metric("Ending MRR", f"${total_mrr:,.0f}", delta=f"${net_change:,.0f} MoM")
+kpi3.metric("Average ARPU", f"${arpu:.0f} / mo")
 kpi4.metric("Active Accounts", f"{active_accounts:,}", delta=f"{total_seats:,} Seats")
-kpi5.metric("Revenue at Risk", f"${at_risk_revenue:,.2f}", delta=f"{critical_accounts} Critical", delta_color="inverse")
-kpi6.metric("Avg Health Score", f"{avg_health:.1f} / 100")
+kpi5.metric("Revenue at Risk", f"${at_risk_revenue:,.0f}", delta=f"{critical_accounts} Critical", delta_color="inverse")
+kpi6.metric("Portfolio Health", f"{avg_health:.1f} / 100")
 
 st.divider()
 
