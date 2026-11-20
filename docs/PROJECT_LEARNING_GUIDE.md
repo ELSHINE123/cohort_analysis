@@ -48,7 +48,13 @@
    - [Deterministic Path Anchoring with `pathlib.Path`](#deterministic-path-anchoring-with-pathlibpath)
    - [DuckDB-to-Arrow-to-Pandas Zero-Copy Execution](#duckdb-to-arrow-to-pandas-zero-copy-execution)
    - [The "Dunder" Guard (`if __name__ == "__main__":`) & Quality Control](#the-dunder-guard-if-__name__--__main__--quality-control)
-10. [Learning Milestones & Changelog](#10-learning-milestones--changelog)
+10. [Executive Streamlit Dashboard & Visual Analytics (Phase 5)](#10-executive-streamlit-dashboard--visual-analytics-phase-5)
+    - [Reactive Execution Model & `@st.cache_resource` Caching](#reactive-execution-model--stcache_resource-caching)
+    - [Executive Cognitive Architecture: The "F-Pattern" & 3-Tier Hierarchy](#executive-cognitive-architecture-the-f-pattern--3-tier-hierarchy)
+    - [Data Reshaping Theory: Tidy Form to Matrix Pivoting (`df.pivot`)](#data-reshaping-theory-tidy-form-to-matrix-pivoting-dfpivot)
+    - [Dual-Axis Financial Flow vs. Stock Reconciliation](#dual-axis-financial-flow-vs-stock-reconciliation)
+    - [Client-Side In-Memory Slicing & Pre-Attentive Visual Processing](#client-side-in-memory-slicing--pre-attentive-visual-processing)
+11. [Learning Milestones & Changelog](#11-learning-milestones--changelog)
 
 ---
 
@@ -428,7 +434,35 @@ This ensures queries automatically adapt to any new data ingested without code m
 
 ---
 
-## 10. Learning Milestones & Changelog
+## 10. Executive Streamlit Dashboard & Visual Analytics (Phase 5)
+
+### Reactive Execution Model & `@st.cache_resource` Caching
+* **Reactive Top-to-Bottom Execution:** Unlike traditional client-server frameworks, Streamlit re-executes the entire script from line 1 on every user event (slider move, tab change, button click).
+* **Singleton Memoization (`@st.cache_resource`):** Wrapping `AnalyticsEngine()` inside `@st.cache_resource` ensures DuckDB initializes once in memory and caches its reference. All subsequent slider changes or tab clicks re-read from memory in $0.0$ milliseconds with zero redundant disk or database I/O.
+
+### Executive Cognitive Architecture: The "F-Pattern" & 3-Tier Hierarchy
+Dashboards must prevent cognitive overload by structuring data along human visual reading patterns:
+1. **Tier 1 (The 10-Second Glance):** Top 6-Metric Executive Ribbon (ARR, Ending MRR, ARPU, Active Logos/Seats, Revenue at Risk, Portfolio Health). Provides instant operational status.
+2. **Tier 2 (The 2-Minute Diagnostic):** Isolated modular tabs for deep exploration (Cohort Lifecycle Heatmap, MRR Waterfall).
+3. **Tier 3 (The Operational Action):** Granular customer-level table with conditional visual formatting and a one-click CSV download for immediate CRM outreach.
+
+### Data Reshaping Theory: Tidy Form to Matrix Pivoting (`df.pivot`)
+* **Tidy Form (SQL Output):** Relational databases produce normalized rows (`cohort_month`, `month_offset`, `metric_value`). This format is ideal for SQL aggregations but cannot be rendered as a 2D heatmap.
+* **Matrix / Wide Form (`df.pivot`):** Reshapes data into a 2D matrix where Index = Signup Month, Columns = Lifecycle Offset ($M_0 \dots M_{11}$), and Values = Retention Rate.
+* **The Sparse Triangle with `NaN`s:** Because future calendar months have not yet occurred for newer cohorts, the matrix naturally populates `NaN` in future cells. Plotly renders `NaN` as transparent, naturally creating the classic SaaS triangular retention matrix.
+
+### Dual-Axis Financial Flow vs. Stock Reconciliation
+* **Flows vs. Stock:** Monthly revenue changes (New MRR, Churn MRR) represent small incremental flows ($-\$8\text{k} \dots +\$20\text{k}$), whereas Total Ending MRR represents a large cumulative stock baseline ($\$130\text{k}+$).
+* **The Dual-Axis Layout:** Plotting flows on the primary left Y-axis (barmode relative, green for new and red for churn) and cumulative stock on the secondary right Y-axis (overlaying blue line) reconciles the fundamental SaaS financial balance equation visually without dwarfing the flow bars.
+
+### Client-Side In-Memory Slicing & Pre-Attentive Visual Processing
+* **Client-Side Slicing:** Filtering by Risk Tier, Plan, or minimum MRR operates directly on the pre-loaded Pandas DataFrame in RAM, executing in $< 1$ millisecond without hitting DuckDB.
+* **Pre-Attentive Visual Processing (`st.column_config.ProgressColumn`):** The human visual cortex decodes bar lengths and colors (red/green) in $\sim 200$ milliseconds before conscious number reading. Visual health bars allow immediate identification of at-risk accounts.
+* **Actionable Handoff:** Providing a CSV export button (`st.download_button`) closes the operational loop between analytics and Customer Success workflows.
+
+---
+
+## 11. Learning Milestones & Changelog
 
 | Date | Phase | Key Milestone Completed | Concepts Mastered |
 | :--- | :--- | :--- | :--- |
@@ -437,8 +471,9 @@ This ensures queries automatically adapt to any new data ingested without code m
 | **Nov 2026** | **Phase 2** | DuckDB SQL Analytics Core | Columnar OLAP execution, cohort retention matrices (Logo % vs NDR %), Common Table Expressions (CTEs), SQL `LAG()` window functions, MRR movement taxonomy (New, Expansion, Contraction, Churn), MRR waterfall rollup equation. |
 | **Nov 2026** | **Phase 3** | Behavioral Scoring Engine | Multi-table analytical joins (`LEFT JOIN`), NULL-poisoning prevention via `COALESCE()`, conditional aggregation rolling windows (14d vs 45d decay), 3-pillar health scoring (0–100), automated churn risk tiering (Healthy, At-Risk, Critical). |
 | **Nov 2026** | **Phase 4** | Python Analytical Bridge & Engine | Service Layer pattern, `pathlib.Path(__file__)` deterministic anchoring, DuckDB in-memory Arrow-to-Pandas execution, module vs script identity (`__name__ == '__main__'`), terminal quality-control test bench. |
-| *Upcoming* | **Phase 5** | Pluggable Ingestion Adapters | Batch file parsers, CSV/Parquet adapters, API batch payload handlers. |
-| *Upcoming* | **Phase 6** | Acquisition & Output Layer | FastAPI REST endpoints, JSON alert formatting, Plotly heatmap & waterfall generators. |
-| *Upcoming* | **Phase 7** | Streamlit UI & Automated Testing | Interactive control center, dynamic SQL weight sliders, Pytest automated testing. |
-| *Upcoming* | **Phase 8** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
+| **Nov 2026** | **Phase 5** | Executive Streamlit Dashboard | Reactive execution lifecycle, `@st.cache_resource` memoization, 6-metric KPI ribbon, Tidy-to-Matrix pivoting (`df.pivot`), Plotly triangular heatmap, dual-axis financial waterfall, client-side in-memory slicing, pre-attentive semantic progress bars, CSV operational export. |
+| *Upcoming* | **Phase 6** | Pluggable Ingestion Adapters | Batch file parsers, CSV/Parquet adapters, API batch payload handlers. |
+| *Upcoming* | **Phase 7** | Output Acquisition Layer | FastAPI REST endpoints, JSON alert formatting, automated Slack/webhook payload generators. |
+| *Upcoming* | **Phase 8** | Automated Testing & Pytest | End-to-end integration tests, SQL model regression tests, Pydantic edge validation tests. |
+| *Upcoming* | **Phase 9** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
 
