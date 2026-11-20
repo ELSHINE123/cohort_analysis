@@ -181,10 +181,11 @@ with st.sidebar:
     )
 
     st.markdown("---")
-    st.markdown("**Engine Specifications:**")
-    st.markdown("• **DuckDB:** In-Memory Vectorized C++")
-    st.markdown("• **Storage:** Apache Parquet (Snappy)")
-    st.markdown("• **Scoring:** 14d vs 45d Velocity Decay")
+    with st.expander("ℹ️ System Architecture", expanded=False):
+        st.caption("Underlying Data Engineering Stack")
+        st.markdown("• **Engine:** DuckDB Vectorized In-Memory OLAP")
+        st.markdown("• **Storage:** Columnar Apache Parquet")
+        st.markdown("• **Scoring:** 14d vs 45d Velocity Decay Ratios")
 
 
 # ==============================================================================
