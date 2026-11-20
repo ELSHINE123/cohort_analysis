@@ -454,6 +454,7 @@ Dashboards must prevent cognitive overload by structuring data along human visua
 ### Dual-Axis Financial Flow vs. Stock Reconciliation
 * **Flows vs. Stock:** Monthly revenue changes (New MRR, Churn MRR) represent small incremental flows ($-\$8\text{k} \dots +\$20\text{k}$), whereas Total Ending MRR represents a large cumulative stock baseline ($\$130\text{k}+$).
 * **The Dual-Axis Layout:** Plotting flows on the primary left Y-axis (barmode relative, green for new and red for churn) and cumulative stock on the secondary right Y-axis (overlaying blue line) reconciles the fundamental SaaS financial balance equation visually without dwarfing the flow bars.
+* **Eliminating Phantom Scrollbars in Finite Tables:** Unlike open-ended transactional logs, an annual financial reconciliation is bounded to strictly 12 fiscal periods. By setting an explicit container height ($\text{height} = (\text{rows} + 1) \times 35\text{px} + 20\text{px} \approx 505\text{px}$) and appending an annual summary total row (`FY 2025 TOTAL`), all 12 monthly rows and their cumulative balance are guaranteed 100% visible with zero vertical scroll and clear visual closure.
 
 ### Client-Side In-Memory Slicing & Pre-Attentive Visual Processing
 * **Client-Side Slicing:** Filtering by Risk Tier, Plan, or minimum MRR operates directly on the pre-loaded Pandas DataFrame in RAM, executing in $< 1$ millisecond without hitting DuckDB.
