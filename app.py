@@ -475,45 +475,83 @@ with tab3:
     # CRM Action Table
     st.markdown(f"#### Filtered Customer Accounts ({len(filtered_df):,} accounts matching filters)")
 
-    # Format dataframe for display
-    display_cols = [
-        "account_id",
-        "account_name",
-        "plan_tier",
-        "mrr_usd",
-        "contracted_seats",
-        "composite_health_score",
-        "churn_risk_tier",
-        "usage_score",
-        "support_score",
-        "billing_score",
-        "recent_daily_events",
-        "baseline_daily_events",
-        "urgent_open_tickets"
-    ]
+    # Display mode toggle: Choose between All 13 Columns or Key 8 Columns
+    table_mode = st.radio(
+        "Table Layout:",
+        options=["All 13 Diagnostic Columns", "Executive Summary (Key 8 Columns)"],
+        horizontal=True,
+        key="crm_table_mode"
+    )
 
-    st.dataframe(
-        filtered_df[display_cols],
-        column_config={
-            "account_id": "ID",
-            "account_name": "Customer Name",
-            "plan_tier": "Tier",
-            "mrr_usd": st.column_config.NumberColumn("MRR", format="$%.2f"),
-            "contracted_seats": "Seats",
+    if table_mode == "Executive Summary (Key 8 Columns)":
+        display_cols = [
+            "account_id",
+            "account_name",
+            "plan_tier",
+            "mrr_usd",
+            "contracted_seats",
+            "composite_health_score",
+            "churn_risk_tier",
+            "urgent_open_tickets"
+        ]
+        col_config = {
+            "account_id": st.column_config.TextColumn("ID", width="small"),
+            "account_name": st.column_config.TextColumn("Customer Name", width="large"),
+            "plan_tier": st.column_config.TextColumn("Plan", width="small"),
+            "mrr_usd": st.column_config.NumberColumn("MRR ($)", format="$%.0f", width="small"),
+            "contracted_seats": st.column_config.NumberColumn("Seats", format="%d", width="small"),
             "composite_health_score": st.column_config.ProgressColumn(
                 "Health Index",
                 min_value=0,
                 max_value=100,
-                format="%d / 100"
+                format="%d / 100",
+                width="medium"
             ),
-            "churn_risk_tier": "Risk Tier",
-            "usage_score": "Usage (40)",
-            "support_score": "Support (30)",
-            "billing_score": "Billing (30)",
-            "recent_daily_events": st.column_config.NumberColumn("Recent Events/d", format="%.1f"),
-            "baseline_daily_events": st.column_config.NumberColumn("Baseline Events/d", format="%.1f"),
-            "urgent_open_tickets": "Urgent Tickets"
-        },
+            "churn_risk_tier": st.column_config.TextColumn("Risk Tier", width="small"),
+            "urgent_open_tickets": st.column_config.NumberColumn("Urgent Tickets", format="%d", width="small")
+        }
+    else:
+        # All 13 columns configured with compact headers and widths to fit completely on-screen
+        display_cols = [
+            "account_id",
+            "account_name",
+            "plan_tier",
+            "mrr_usd",
+            "contracted_seats",
+            "composite_health_score",
+            "churn_risk_tier",
+            "usage_score",
+            "support_score",
+            "billing_score",
+            "recent_daily_events",
+            "baseline_daily_events",
+            "urgent_open_tickets"
+        ]
+        col_config = {
+            "account_id": st.column_config.TextColumn("ID", width="small"),
+            "account_name": st.column_config.TextColumn("Customer", width="medium"),
+            "plan_tier": st.column_config.TextColumn("Plan", width="small"),
+            "mrr_usd": st.column_config.NumberColumn("MRR", format="$%.0f", width="small"),
+            "contracted_seats": st.column_config.NumberColumn("Seats", format="%d", width="small"),
+            "composite_health_score": st.column_config.ProgressColumn(
+                "Health",
+                min_value=0,
+                max_value=100,
+                format="%d",
+                width="small"
+            ),
+            "churn_risk_tier": st.column_config.TextColumn("Risk", width="small"),
+            "usage_score": st.column_config.NumberColumn("Usage", format="%d/40", width="small"),
+            "support_score": st.column_config.NumberColumn("Support", format="%d/30", width="small"),
+            "billing_score": st.column_config.NumberColumn("Billing", format="%d/30", width="small"),
+            "recent_daily_events": st.column_config.NumberColumn("Recent/d", format="%.0f", width="small"),
+            "baseline_daily_events": st.column_config.NumberColumn("Base/d", format="%.0f", width="small"),
+            "urgent_open_tickets": st.column_config.NumberColumn("Urgent", format="%d", width="small")
+        }
+
+    st.dataframe(
+        filtered_df[display_cols],
+        column_config=col_config,
         use_container_width=True,
         hide_index=True
     )
