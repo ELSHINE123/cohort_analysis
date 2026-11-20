@@ -458,6 +458,7 @@ Dashboards must prevent cognitive overload by structuring data along human visua
 ### Client-Side In-Memory Slicing & Pre-Attentive Visual Processing
 * **Client-Side Slicing:** Filtering by Risk Tier, Plan, or minimum MRR operates directly on the pre-loaded Pandas DataFrame in RAM, executing in $< 1$ millisecond without hitting DuckDB.
 * **Pre-Attentive Visual Processing (`st.column_config.ProgressColumn`):** The human visual cortex decodes bar lengths and colors (red/green) in $\sim 200$ milliseconds before conscious number reading. Visual health bars allow immediate identification of at-risk accounts.
+* **Glide Data Grid Layout Constraints & High-Density UI Patterns:** Streamlit's interactive `st.dataframe` is powered by Glide Data Grid, which enforces hard minimum column widths ($\sim 100\text{px}$). A 13-column raw database schema requires $>1,300\text{px}$, inevitably forcing horizontal scrolling on standard viewports. By consolidating telemetry into high-density composite columns (Customer + ID, Plan + Seats, Usage Velocity Ratio, Root Cause Diagnosis), the layout fits seamlessly within $800\text{px}$—delivering **zero horizontal scroll** while preserving full interactive sorting, resizing, search, and visual progress bars.
 * **Actionable Handoff:** Providing a CSV export button (`st.download_button`) closes the operational loop between analytics and Customer Success workflows.
 
 ---
