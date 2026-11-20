@@ -419,8 +419,11 @@ with tab3:
         st.plotly_chart(fig_donut, use_container_width=True)
 
     with c2:
-        # Cross-analyze MRR Exposure by Plan Tier and Risk Tier
-        plan_mrr = filtered_df.groupby(["plan_tier", "churn_risk_tier"])["mrr_usd"].sum().reset_index()
+        # Focus specifically on revenue at danger (At-Risk & Critical) so bars are tall and readable
+        risk_df = filtered_df[filtered_df["churn_risk_tier"].isin(["Critical", "At-Risk"])]
+        display_chart_df = risk_df if len(risk_df) > 0 else filtered_df
+
+        plan_mrr = display_chart_df.groupby(["plan_tier", "churn_risk_tier"])["mrr_usd"].sum().reset_index()
         plan_mrr.columns = ["Plan Tier", "Risk Tier", "Total MRR"]
 
         fig_bar = px.bar(
@@ -430,31 +433,33 @@ with tab3:
             color="Risk Tier",
             barmode="stack",
             color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"},
-            text_auto="$.2s",
             category_orders={
                 "Plan Tier": ["Enterprise", "Growth", "Starter"],
                 "Risk Tier": ["Critical", "At-Risk", "Healthy"]
             },
-            title="<b>MRR Exposure by Plan Tier ($)</b>"
+            title="<b>Revenue at Risk Exposure by Plan Tier ($)</b>"
         )
-        # Force text on bars to be bold, white, and clearly visible
+        # Big, bold, clearly visible currency labels on every segment
         fig_bar.update_traces(
-            textfont=dict(size=12, color="#FFFFFF", family="Arial Black"),
-            textposition="inside"
+            texttemplate="<b>$%{y:,.0f}</b>",
+            textposition="inside",
+            insidetextfont=dict(size=13, color="#FFFFFF", family="Arial Black")
         )
         fig_bar.update_layout(
             height=320, 
-            margin=dict(l=65, r=20, t=40, b=50),
+            margin=dict(l=65, r=20, t=50, b=50),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font=dict(color="#CBD5E1"),
+            uniformtext_minsize=11,
+            uniformtext_mode="show",
             xaxis=dict(
                 title=dict(text="<b>Subscription Plan Tier</b>", font=dict(color="#F8FAFC", size=13)),
                 tickfont=dict(size=13, color="#F8FAFC", family="Arial Black"),
                 gridcolor="rgba(255,255,255,0.06)"
             ),
             yaxis=dict(
-                title=dict(text="<b>Total Revenue ($)</b>", font=dict(color="#F8FAFC", size=13)),
+                title=dict(text="<b>At-Risk Revenue ($)</b>", font=dict(color="#F8FAFC", size=13)),
                 tickfont=dict(size=12, color="#CBD5E1"),
                 tickprefix="$",
                 gridcolor="rgba(255,255,255,0.06)"
