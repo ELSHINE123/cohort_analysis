@@ -24,44 +24,57 @@ st.markdown("""
         padding-top: 0rem !important;
         margin-bottom: 0.2rem !important;
         letter-spacing: -0.5px !important;
+        color: #F8FAFC !important;
     }
     
-    /* Beautiful bordered KPI Cards with proper padding and background */
+    /* Beautiful bordered KPI Cards with EXACT equal height & flexbox alignment */
     div[data-testid="stMetric"] {
-        background-color: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        padding: 12px 14px !important;
+        background-color: #1E293B !important;
+        border: 1px solid #334155 !important;
+        padding: 14px 16px !important;
         border-radius: 10px !important;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        height: 115px !important;
+        min-height: 115px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.25) !important;
         transition: transform 0.15s ease, border-color 0.15s ease;
     }
     div[data-testid="stMetric"]:hover {
-        border-color: rgba(255, 255, 255, 0.25);
+        border-color: #6366F1 !important;
         transform: translateY(-2px);
     }
 
-    /* KPI Value formatting to fit comfortably in 6 columns */
+    /* KPI Value formatting */
     div[data-testid="stMetricValue"] {
         font-size: 1.35rem !important;
         font-weight: 700 !important;
         line-height: 1.25 !important;
+        color: #F8FAFC !important;
         white-space: nowrap !important;
     }
     
     /* KPI Label formatting */
     div[data-testid="stMetricLabel"] {
-        font-size: 0.75rem !important;
-        font-weight: 600 !important;
-        color: #9e9e9e !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        color: #94A3B8 !important;
         text-transform: uppercase !important;
-        letter-spacing: 0.6px !important;
-        margin-bottom: 4px !important;
+        letter-spacing: 0.8px !important;
+        margin-bottom: 2px !important;
     }
 
     /* KPI Delta formatting */
     div[data-testid="stMetricDelta"] {
         font-size: 0.75rem !important;
-        font-weight: 500 !important;
+        font-weight: 600 !important;
+    }
+
+    /* Tab styling */
+    button[data-baseweb="tab"] {
+        font-weight: 600 !important;
+        font-size: 0.95rem !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -87,7 +100,7 @@ df_cohort["cohort_month"] = pd.to_datetime(df_cohort["cohort_month"]).dt.strftim
 
 
 # ==============================================================================
-# 3. EXECUTIVE 6-METRIC KPI RIBBON
+# 3. EXECUTIVE 6-METRIC KPI RIBBON (EQUAL HEIGHT CARDS)
 # ==============================================================================
 latest_month = df_waterfall.iloc[-1]
 total_mrr = float(latest_month["ending_mrr"])
@@ -106,7 +119,7 @@ avg_health = float(df_health["composite_health_score"].mean())
 st.title("🚀 SaaS Cohort Retention & Churn Early-Warning System")
 st.caption("Powered by DuckDB In-Process OLAP • Vectorized SQL Window Functions • Multi-Factor Behavioral Scoring")
 
-# KPI Ribbon
+# KPI Ribbon (All 6 cards guaranteed identical height & style)
 kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
 kpi1.metric("Annual ARR", f"${annual_run_rate / 1_000_000:.2f}M")
 kpi2.metric("Ending MRR", f"${total_mrr:,.0f}", delta=f"${net_change:,.0f} MoM")
@@ -202,8 +215,11 @@ with tab1:
     fig_heatmap.update_layout(
         height=480,
         margin=dict(l=20, r=20, t=30, b=20),
-        xaxis_title="Lifecycle Age (M0 = Signup Month, M1 = +1 Month)",
-        yaxis_title="Cohort Month",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#CBD5E1"),
+        xaxis=dict(title="Lifecycle Age (M0 = Signup Month, M1 = +1 Month)", gridcolor="rgba(255,255,255,0.06)"),
+        yaxis=dict(title="Cohort Month", gridcolor="rgba(255,255,255,0.06)"),
         coloraxis_colorbar=dict(title=metric_choice)
     )
     st.plotly_chart(fig_heatmap, use_container_width=True)
@@ -221,8 +237,11 @@ with tab1:
     fig_lines.update_layout(
         height=380,
         margin=dict(l=20, r=20, t=20, b=20),
-        xaxis=dict(tickmode="linear", tick0=0, dtick=1),
-        yaxis=dict(title=metric_choice)
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#CBD5E1"),
+        xaxis=dict(tickmode="linear", tick0=0, dtick=1, gridcolor="rgba(255,255,255,0.06)"),
+        yaxis=dict(title=metric_choice, gridcolor="rgba(255,255,255,0.06)")
     )
     st.plotly_chart(fig_lines, use_container_width=True)
 
@@ -237,28 +256,32 @@ with tab2:
         "Revenue expands through **New** signups and **Expansion**, and decays through **Contraction** and **Churn**."
     )
 
-    # Plotly Grouped Bar Chart for Movement Breakdown
+    # Plotly Grouped Bar Chart with Fintech Color Tokens
     fig_waterfall = go.Figure()
     months_str = df_waterfall["billing_month"].dt.strftime("%Y-%m")
 
+    # Emerald Green for New MRR
     fig_waterfall.add_trace(go.Bar(
         x=months_str,
         y=df_waterfall["new_mrr"],
         name="New MRR",
-        marker_color="#2ecc71"
+        marker_color="#10B981"
     ))
+    # Crimson Rose for Churn MRR
     fig_waterfall.add_trace(go.Bar(
         x=months_str,
         y=df_waterfall["churn_mrr"],
         name="Churn MRR",
-        marker_color="#e74c3c"
+        marker_color="#F43F5E"
     ))
+    # Electric Indigo for Total Ending MRR line
     fig_waterfall.add_trace(go.Scatter(
         x=months_str,
         y=df_waterfall["ending_mrr"],
         name="Ending MRR (Total)",
         mode="lines+markers",
-        line=dict(color="#3498db", width=3),
+        line=dict(color="#6366F1", width=3),
+        marker=dict(size=7, color="#818CF8"),
         yaxis="y2"
     ))
 
@@ -266,9 +289,12 @@ with tab2:
         height=480,
         barmode="relative",
         margin=dict(l=20, r=20, t=30, b=20),
-        xaxis_title="Billing Month",
-        yaxis=dict(title="Monthly MRR Movement ($)"),
-        yaxis2=dict(title="Total Ending MRR ($)", overlaying="y", side="right"),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#CBD5E1"),
+        xaxis=dict(title="Billing Month", gridcolor="rgba(255,255,255,0.06)"),
+        yaxis=dict(title="Monthly MRR Movement ($)", gridcolor="rgba(255,255,255,0.06)"),
+        yaxis2=dict(title="Total Ending MRR ($)", overlaying="y", side="right", gridcolor="rgba(255,255,255,0.06)"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
     )
     st.plotly_chart(fig_waterfall, use_container_width=True)
@@ -315,11 +341,17 @@ with tab3:
             tier_counts,
             values="Account Count",
             names="Risk Tier",
-            hole=0.55,
+            hole=0.6,
             color="Risk Tier",
-            color_discrete_map={"Healthy": "#2ecc71", "At-Risk": "#f39c12", "Critical": "#e74c3c"}
+            color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"}
         )
-        fig_donut.update_layout(height=300, margin=dict(l=10, r=10, t=10, b=10))
+        fig_donut.update_layout(
+            height=300, 
+            margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#CBD5E1")
+        )
         st.plotly_chart(fig_donut, use_container_width=True)
 
     with c2:
@@ -330,10 +362,18 @@ with tab3:
             x="Risk Tier",
             y="Total MRR",
             color="Risk Tier",
-            color_discrete_map={"Healthy": "#2ecc71", "At-Risk": "#f39c12", "Critical": "#e74c3c"},
+            color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"},
             text_auto="$.2s"
         )
-        fig_bar.update_layout(height=300, margin=dict(l=10, r=10, t=10, b=10))
+        fig_bar.update_layout(
+            height=300, 
+            margin=dict(l=10, r=10, t=10, b=10),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#CBD5E1"),
+            xaxis=dict(gridcolor="rgba(255,255,255,0.06)"),
+            yaxis=dict(gridcolor="rgba(255,255,255,0.06)")
+        )
         st.plotly_chart(fig_bar, use_container_width=True)
 
     # CRM Action Table
