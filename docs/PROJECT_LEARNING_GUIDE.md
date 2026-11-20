@@ -38,7 +38,12 @@
    - [Logo Retention vs. Net Dollar Retention (NDR) & Negative Net Churn](#logo-retention-vs-net-dollar-retention-ndr--negative-net-churn)
    - [Common Table Expressions (CTEs): Eliminating the Subquery Pyramid of Doom](#common-table-expressions-ctes-eliminating-the-subquery-pyramid-of-doom)
    - [The 4-Step CTE Pipeline for Cohort Analytics](#the-4-step-cte-pipeline-for-cohort-analytics)
-8. [Learning Milestones & Changelog](#8-learning-milestones--changelog)
+   - [The MRR Movement Waterfall & The `LAG()` Window Function](#the-mrr-movement-waterfall--the-lag-window-function)
+8. [Behavioral Health Scoring & Churn Early-Warning SQL (Phase 3)](#8-behavioral-health-scoring--churn-early-warning-sql-phase-3)
+   - [The 100-Point Health Index Architecture](#the-100-point-health-index-architecture)
+   - [`COALESCE()` and The "NULL Poisoning" Principle](#coalesce-and-the-null-poisoning-principle)
+   - [Dynamic Snapshot Windows](#dynamic-snapshot-windows)
+9. [Learning Milestones & Changelog](#9-learning-milestones--changelog)
 
 ---
 
@@ -292,6 +297,20 @@ Building a deterministic simulator allows us to benchmark and stress-test our ea
   * `product_events.csv`: `2.73 MB` $\rightarrow$ `product_events.parquet`: `324 KB` (**8.4x compression**)
   * `subscriptions.csv`: `259 KB` $\rightarrow$ `subscriptions.parquet`: `28 KB` (**9.2x compression**)
 
+### Practical Decision Matrix: When to Convert to Parquet
+* **Convert to Parquet When:**
+  1. *Dataset size exceeds 10 MB or 50,000 rows:* Speeds up query load times from seconds to milliseconds.
+  2. *Repeated analytical querying:* Dashboards (Streamlit) or SQL models that refresh repeatedly.
+  3. *Type safety is critical:* Prevents CSV type-guessing bugs (e.g. zip codes `"01234"` losing leading zeros, or ambiguous date formats).
+  4. *Cloud cost optimization:* Reduces AWS S3 storage by 80–90% and cuts AWS Athena query scan costs by up to 95%.
+* **Keep as CSV / Excel When:**
+  1. *File is tiny (< 2 MB or < 5,000 rows):* Speed difference is imperceptible to humans.
+  2. *Human exchange:* Sending reports to non-technical stakeholders who double-click to open in Microsoft Excel.
+  3. *Quick ad-hoc checks:* One-line inspections of raw data headers.
+* **One-Line Conversion Syntax:**
+  * *Pandas:* `pd.read_csv("raw.csv").to_parquet("clean.parquet")`
+  * *DuckDB SQL:* `COPY (SELECT * FROM 'raw.csv') TO 'clean.parquet' (FORMAT PARQUET);`
+
 ---
 
 ## 7. Cohort Analytics Theory & CTE Architecture (Phase 2)
@@ -339,17 +358,52 @@ account_cohorts (Find M0) ──> cohort_starting_sizes (Count M0 baselines)
 monthly_activity (Compute month_offset) ──> FINAL SELECT (Divide & compute Logo % and NDR %)
 ```
 
+### The MRR Movement Waterfall & The `LAG()` Window Function
+* **The Business Purpose:** An executive MRR Waterfall answers *how* recurring revenue changed between months by categorizing every dollar into distinct movement buckets:
+  1. **New MRR:** Revenue from accounts newly acquired in that billing month ($prior = 0, current > 0$).
+  2. **Expansion MRR:** Revenue gained from existing accounts upgrading or adding seats ($current > prior$).
+  3. **Contraction MRR:** Revenue lost from existing accounts downgrading plans ($0 < current < prior$).
+  4. **Churn MRR:** Revenue lost from accounts completely canceling ($prior > 0, current = 0$).
+  5. **Net MRR Change:** $\text{New} + \text{Expansion} + \text{Contraction} + \text{Churn}$.
+* **The Invariant Balance Equation:** In any SaaS business, the financial numbers must balance precisely:
+  $$\text{Ending MRR}_t = \text{Ending MRR}_{t-1} + \text{Net MRR Change}_t$$
+* **Why Window Functions (`LAG`) instead of Self-Joins?**
+  * Traditional SQL often attempts to find the prior month by performing an expensive self-join on `a.account_id = b.account_id AND a.month = b.month - INTERVAL 1 MONTH`. If an account skips a month or dates have irregular timestamps, self-joins miss records or multiply rows.
+  * `LAG(mrr_usd, 1, 0.0) OVER (PARTITION BY account_id ORDER BY billing_month)` looks directly at the chronological predecessor row for that specific account in memory, running in $O(N \log N)$ sort time with zero join overhead.
+
 ---
 
-## 8. Learning Milestones & Changelog
+## 8. Behavioral Health Scoring & Churn Early-Warning SQL (Phase 3)
+
+### The 100-Point Health Index Architecture
+Early-warning systems must detect friction and usage decay weeks before a renewal lapses:
+1. **Usage Velocity (40 Points):** Detects "Silent Churn" by comparing rolling 14-day daily events against a 31-day baseline (days 15–45 ago). Ratio $\ge 0.80 \to 40$ pts; $0.50–0.79 \to 25$ pts; $0.20–0.49 \to 10$ pts; $<0.20 \to 0$ pts.
+2. **Support Friction (30 Points):** Starts at 30 pts. Deducts 10 pts per open `Urgent`/`High` ticket, and 5 pts per ticket breaching the 48-hour SLA (`resolution_hours > 48`). Capped at 0 via `GREATEST(0, ...)`.
+3. **Billing Friction (30 Points):** Tracks payment failure retries. 0 failures $\to 30$ pts; 1 failure $\to 15$ pts; 2+ failures $\to 0$ pts.
+
+$$\text{Composite Health Score} = \text{Usage (40)} + \text{Support (30)} + \text{Billing (30)}$$
+
+### `COALESCE()` and The "NULL Poisoning" Principle
+* **The Vulnerability:** In SQL, `NULL` represents an unknown value. Any arithmetic operation involving `NULL` immediately yields `NULL` (`30 - (NULL * 10) = NULL`).
+* **The Consequence in `LEFT JOIN`:** Happy customers who never submitted a support ticket have no rows in `support_tickets.parquet`. A `LEFT JOIN` yields `NULL` for their ticket counts, corrupting their health score to `NULL`.
+* **The Fix:** `COALESCE(expression, fallback)` evaluates arguments in order and returns the first non-NULL value. Wrapping `COALESCE(sf.urgent_open_tickets, 0)` safely substitutes missing records with `0`, ensuring perfect customers keep their full 30 points.
+
+### Dynamic Snapshot Windows
+Instead of hardcoding date strings like `'2025-12-01'`, analytical queries use dynamic subqueries:
+`WHERE billing_month = (SELECT MAX(billing_month) FROM read_parquet('subscriptions.parquet'))`
+This ensures queries automatically adapt to any new data ingested without code modifications.
+
+---
+
+## 9. Learning Milestones & Changelog
 
 | Date | Phase | Key Milestone Completed | Concepts Mastered |
 | :--- | :--- | :--- | :--- |
 | **Nov 2026** | **Phase 0** | System Scaffolding & Edge DDL | `.venv` isolation, `requirements.txt` versioning, Git hygiene, decoupled `/src` architecture, Pydantic `BaseModel`, `Field` constraints, `str, Enum`, `Optional[T]`. |
 | **Nov 2026** | **Phase 1** | Synthetic SaaS Data Simulator | Latent variables vs observable schemas, Faker & deterministic seeding (`seed=42`), behavioral persona modeling (Healthy, Silent Churn, Friction Churn), `timedelta` calendar stepping, weekend cyclic waves, Python `-m` module execution, Row vs Column-oriented storage (CSV vs Parquet), 9x Parquet compression. |
-| *Upcoming* | **Phase 2** | DuckDB SQL Analytics Core | Columnar OLAP execution, cohort retention matrices, SQL `LAG()` window functions, MRR waterfalls. |
-| *Upcoming* | **Phase 3** | Behavioral Scoring Engine | Rolling window aggregations in SQL, multi-factor health index computation, risk tier assignment. |
-| *Upcoming* | **Phase 4** | Ingestion Adapters | Pluggable file parsers, CSV/Parquet adapters, API batch payload handlers. |
+| **Nov 2026** | **Phase 2** | DuckDB SQL Analytics Core | Columnar OLAP execution, cohort retention matrices (Logo % vs NDR %), Common Table Expressions (CTEs), SQL `LAG()` window functions, MRR movement taxonomy (New, Expansion, Contraction, Churn), MRR waterfall rollup equation. |
+| **Nov 2026** | **Phase 3** | Behavioral Scoring Engine | Multi-table analytical joins (`LEFT JOIN`), NULL-poisoning prevention via `COALESCE()`, conditional aggregation rolling windows (14d vs 45d decay), 3-pillar health scoring (0–100), automated churn risk tiering (Healthy, At-Risk, Critical). |
+| *Upcoming* | **Phase 4** | Python Analytical Bridge & Ingestion | Reusable `AnalyticsEngine` class, pluggable file parsers, CSV/Parquet adapters, API batch payload handlers. |
 | *Upcoming* | **Phase 5** | Output Acquisition Layer | FastAPI REST endpoints, JSON alert formatting, Plotly heatmap & waterfall generators. |
 | *Upcoming* | **Phase 6** | Streamlit UI & Automated Testing | Interactive control center, dynamic SQL weight sliders, Pytest automated testing. |
 | *Upcoming* | **Phase 7** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
