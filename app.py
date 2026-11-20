@@ -472,89 +472,87 @@ with tab3:
         )
         st.plotly_chart(fig_bar, use_container_width=True)
 
-    # CRM Action Table
+    # --------------------------------------------------------------------------
+    # CRM Action Table: High-Density Interactive Grid (Zero Horizontal Scrolling)
+    # --------------------------------------------------------------------------
     st.markdown(f"#### Filtered Customer Accounts ({len(filtered_df):,} accounts matching filters)")
+    st.caption("💡 **Interactive Table**: Click any column header to sort (e.g. by lowest Health or highest MRR), drag borders to resize, or hover to search.")
 
-    # Display mode toggle: Choose between All 13 Columns or Key 8 Columns
-    table_mode = st.radio(
-        "Table Layout:",
-        options=["All 13 Diagnostic Columns", "Executive Summary (Key 8 Columns)"],
-        horizontal=True,
-        key="crm_table_mode"
+    # Prepare Consolidated High-Density Columns
+    crm_df = filtered_df.copy()
+    
+    # 1. Customer Column: Name + ID
+    crm_df["customer"] = crm_df["account_name"] + " (" + crm_df["account_id"] + ")"
+    
+    # 2. Plan & Seats Column
+    crm_df["plan_and_seats"] = crm_df["plan_tier"] + " • " + crm_df["contracted_seats"].astype(str) + " seats"
+    
+    # 3. Usage Velocity (14-day recent vs 45-day baseline daily events per seat)
+    crm_df["usage_velocity"] = crm_df.apply(
+        lambda r: f"{r['recent_daily_events']:.1f} / {r['baseline_daily_events']:.1f} ev/d", axis=1
     )
+    
+    # 4. Root Cause Risk Driver
+    def determine_root_cause(row):
+        if row["urgent_open_tickets"] > 0:
+            return f"🚨 {int(row['urgent_open_tickets'])} Urgent Ticket" + ("s" if row["urgent_open_tickets"] > 1 else "")
+        elif row["billing_score"] < 30:
+            return f"💳 Billing Overdue ({int(row['billing_score'])}/30)"
+        elif row["baseline_daily_events"] > 0 and (row["recent_daily_events"] / row["baseline_daily_events"]) < 0.7:
+            drop_pct = int((1.0 - (row["recent_daily_events"] / row["baseline_daily_events"])) * 100)
+            return f"📉 Usage Dropped {drop_pct}%"
+        else:
+            return "✅ Healthy Engagement"
 
-    if table_mode == "Executive Summary (Key 8 Columns)":
-        display_cols = [
-            "account_id",
-            "account_name",
-            "plan_tier",
-            "mrr_usd",
-            "contracted_seats",
-            "composite_health_score",
-            "churn_risk_tier",
-            "urgent_open_tickets"
-        ]
-        col_config = {
-            "account_id": st.column_config.TextColumn("ID", width="small"),
-            "account_name": st.column_config.TextColumn("Customer Name", width="large"),
-            "plan_tier": st.column_config.TextColumn("Plan", width="small"),
-            "mrr_usd": st.column_config.NumberColumn("MRR ($)", format="$%.0f", width="small"),
-            "contracted_seats": st.column_config.NumberColumn("Seats", format="%d", width="small"),
+    crm_df["primary_risk_driver"] = crm_df.apply(determine_root_cause, axis=1)
+
+    executive_cols = [
+        "customer",
+        "plan_and_seats",
+        "mrr_usd",
+        "composite_health_score",
+        "churn_risk_tier",
+        "usage_velocity",
+        "primary_risk_driver"
+    ]
+
+    # Render Interactive Table with zero horizontal scrolling
+    st.dataframe(
+        crm_df[executive_cols],
+        column_config={
+            "customer": st.column_config.TextColumn("Customer", width="medium"),
+            "plan_and_seats": st.column_config.TextColumn("Plan & Seats", width="small"),
+            "mrr_usd": st.column_config.NumberColumn("MRR", format="$%.0f", width="small"),
             "composite_health_score": st.column_config.ProgressColumn(
                 "Health Index",
                 min_value=0,
                 max_value=100,
                 format="%d / 100",
-                width="medium"
-            ),
-            "churn_risk_tier": st.column_config.TextColumn("Risk Tier", width="small"),
-            "urgent_open_tickets": st.column_config.NumberColumn("Urgent Tickets", format="%d", width="small")
-        }
-    else:
-        # All 13 columns configured with compact headers and widths to fit completely on-screen
-        display_cols = [
-            "account_id",
-            "account_name",
-            "plan_tier",
-            "mrr_usd",
-            "contracted_seats",
-            "composite_health_score",
-            "churn_risk_tier",
-            "usage_score",
-            "support_score",
-            "billing_score",
-            "recent_daily_events",
-            "baseline_daily_events",
-            "urgent_open_tickets"
-        ]
-        col_config = {
-            "account_id": st.column_config.TextColumn("ID", width="small"),
-            "account_name": st.column_config.TextColumn("Customer", width="medium"),
-            "plan_tier": st.column_config.TextColumn("Plan", width="small"),
-            "mrr_usd": st.column_config.NumberColumn("MRR", format="$%.0f", width="small"),
-            "contracted_seats": st.column_config.NumberColumn("Seats", format="%d", width="small"),
-            "composite_health_score": st.column_config.ProgressColumn(
-                "Health",
-                min_value=0,
-                max_value=100,
-                format="%d",
                 width="small"
             ),
-            "churn_risk_tier": st.column_config.TextColumn("Risk", width="small"),
-            "usage_score": st.column_config.NumberColumn("Usage", format="%d/40", width="small"),
-            "support_score": st.column_config.NumberColumn("Support", format="%d/30", width="small"),
-            "billing_score": st.column_config.NumberColumn("Billing", format="%d/30", width="small"),
-            "recent_daily_events": st.column_config.NumberColumn("Recent/d", format="%.0f", width="small"),
-            "baseline_daily_events": st.column_config.NumberColumn("Base/d", format="%.0f", width="small"),
-            "urgent_open_tickets": st.column_config.NumberColumn("Urgent", format="%d", width="small")
-        }
-
-    st.dataframe(
-        filtered_df[display_cols],
-        column_config=col_config,
+            "churn_risk_tier": st.column_config.TextColumn("Risk Tier", width="small"),
+            "usage_velocity": st.column_config.TextColumn(
+                "Usage Velocity",
+                help="Recent 14-day daily events/seat vs Baseline 45-day daily events/seat. A steep drop indicates declining engagement.",
+                width="small"
+            ),
+            "primary_risk_driver": st.column_config.TextColumn(
+                "Root Cause / Status",
+                help="Identifies the primary operational trigger: open urgent tickets, billing issues, or product usage drops.",
+                width="medium"
+            )
+        },
         use_container_width=True,
         hide_index=True
     )
+
+    # Optional deep-dive drawer for raw engineering metrics
+    with st.expander("🔍 View Raw Analytical Telemetry (All 13 Columns)"):
+        st.dataframe(
+            filtered_df,
+            use_container_width=True,
+            hide_index=True
+        )
 
     # Export to CSV for Customer Success team
     csv_data = filtered_df.to_csv(index=False).encode("utf-8")
