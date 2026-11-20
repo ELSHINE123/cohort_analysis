@@ -60,8 +60,11 @@
 
 ## 1. System Vision & Analytical Architecture
 
-### The Business Problem
-In subscription software businesses (SaaS), customer churn is the primary growth killer. Most churn is **"silent churn"**—customers do not call to cancel; instead, their active seat utilization declines, login frequency fades, and unaddressed support friction accumulates over weeks before the contract lapses.
+### The Business Problem & Company Profile (PulseFlow Analytics)
+* **Company Profile:** **PulseFlow Analytics, Inc.** is a high-growth B2B SaaS platform providing product observability, telemetry, and revenue intelligence to software engineering and product teams.
+* **Business Model:** Hybrid tiered subscription + seat-based licensing (`Starter`, `Growth`, `Enterprise`).
+* **Scale (FY2025):** \$1.57M ARR (\$130,999 Ending MRR), 381 active corporate accounts, 3,450+ contracted seats.
+* **The Business Problem:** In subscription software businesses, customer churn is the primary growth killer. Most churn is **"silent churn"**—customers do not call to cancel; instead, their active seat utilization declines, login frequency fades, and unaddressed support friction accumulates over weeks before the contract lapses. PulseFlow's Revenue & Retention Control Center detects this behavioral decay 14 to 45 days before renewal.
 
 ### The Solution: An Analytical Processing System
 Rather than creating an ad-hoc dashboard script that mixes data cleaning, SQL queries, and chart code in one giant file, this project is engineered as a **decoupled 3-tier processing pipeline**:
