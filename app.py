@@ -8,8 +8,8 @@ from src.engine.analytics import AnalyticsEngine
 # 1. PAGE CONFIGURATION & THEME STYLING
 # ==============================================================================
 st.set_page_config(
-    page_title="SaaS Retention & Churn Intelligence",
-    page_icon="🚀",
+    page_title="PulseFlow Analytics • Revenue & Retention Control Center",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -135,8 +135,8 @@ at_risk_revenue = float(df_health[df_health["churn_risk_tier"].isin(["Critical",
 avg_health = float(df_health["composite_health_score"].mean())
 
 # Header
-st.title("🚀 SaaS Cohort Retention & Churn Early-Warning System")
-st.caption("Powered by DuckDB In-Process OLAP • Vectorized SQL Window Functions • Multi-Factor Behavioral Scoring")
+st.title("⚡ PulseFlow Analytics • Revenue & Retention Control Center")
+st.caption("Portfolio Revenue Health, Lifecycle Cohort Retention & Churn Early-Warning Intelligence")
 
 # KPI Ribbon (All 6 cards guaranteed identical height & style)
 kpi1, kpi2, kpi3, kpi4, kpi5, kpi6 = st.columns(6)
@@ -151,9 +151,21 @@ st.divider()
 
 
 # ==============================================================================
-# 4. SIDEBAR CONTROLS (GLOBAL FILTERS)
+# 4. SIDEBAR CONTROLS (GLOBAL FILTERS & COMPANY PROFILE)
 # ==============================================================================
 with st.sidebar:
+    st.markdown("## ⚡ **PulseFlow**")
+    st.caption("Enterprise Telemetry & Revenue Intelligence")
+
+    with st.expander("🏢 Company Profile", expanded=False):
+        st.markdown("**PulseFlow Analytics, Inc.**")
+        st.markdown("• **Industry:** B2B Product Observability")
+        st.markdown("• **Stage:** Series B • $1.57M ARR")
+        st.markdown("• **Model:** Tiered Seats (Starter, Growth, Enterprise)")
+        st.markdown("• **Portfolio:** 381 Active Accounts • 3,450+ Seats")
+        st.markdown("• **HQ:** San Francisco, CA")
+
+    st.markdown("---")
     st.header("🎛️ Control Panel")
     st.caption("Filter and simulate early-warning triggers across portfolio accounts.")
 
@@ -374,7 +386,7 @@ with tab2:
 # TAB 3: CHURN EARLY-WARNING CRM
 # ------------------------------------------------------------------------------
 with tab3:
-    st.subheader("Customer Success Health & Churn Early-Warning CRM")
+    st.subheader("PulseFlow Customer Success Health & Churn Early-Warning CRM")
     st.markdown(
         "Accounts ranked by the **100-Point Composite Health Index**: "
         "🟢 **Healthy (80–100)** • 🟡 **At-Risk (50–79)** • 🔴 **Critical (<50)**"
@@ -577,9 +589,9 @@ with tab3:
     # Export to CSV for Customer Success team
     csv_data = filtered_df.to_csv(index=False).encode("utf-8")
     st.download_button(
-        label="📥 Download Filtered Accounts for Customer Success (CSV)",
+        label="📥 Download Filtered Accounts for PulseFlow CS Team (CSV)",
         data=csv_data,
-        file_name="at_risk_accounts.csv",
+        file_name="pulseflow_at_risk_accounts.csv",
         mime="text/csv",
         key="btn_download_csv"
     )
