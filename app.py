@@ -337,22 +337,49 @@ with tab3:
     with c1:
         tier_counts = filtered_df["churn_risk_tier"].value_counts().reset_index()
         tier_counts.columns = ["Risk Tier", "Account Count"]
-        fig_donut = px.pie(
-            tier_counts,
-            values="Account Count",
-            names="Risk Tier",
-            hole=0.6,
-            color="Risk Tier",
-            color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"},
-            title="<b>Account Distribution by Risk Tier</b>"
+        
+        # Programmatically explode the Critical slice (pull = 0.22) and At-Risk (pull = 0.06)
+        pull_map = {"Critical": 0.22, "At-Risk": 0.06, "Healthy": 0.0}
+        pull_values = [pull_map.get(tier, 0.0) for tier in tier_counts["Risk Tier"]]
+        color_palette = {"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"}
+        slice_colors = [color_palette.get(tier, "#94A3B8") for tier in tier_counts["Risk Tier"]]
+
+        critical_count = int(tier_counts[tier_counts["Risk Tier"] == "Critical"]["Account Count"].sum()) if "Critical" in tier_counts["Risk Tier"].values else 0
+
+        # Build Exploded Donut Chart
+        fig_donut = go.Figure(
+            data=[
+                go.Pie(
+                    labels=tier_counts["Risk Tier"],
+                    values=tier_counts["Account Count"],
+                    hole=0.62,
+                    pull=pull_values,
+                    marker=dict(colors=slice_colors, line=dict(color="#0B0F19", width=2)),
+                    textinfo="label+percent",
+                    textposition="outside",
+                    hoverinfo="label+value+percent"
+                )
+            ]
         )
+
+        # Center hole KPI badge
+        fig_donut.add_annotation(
+            text=f"<b>{critical_count}</b><br><span style='font-size:10px;color:#F43F5E;font-weight:700;'>CRITICAL</span>",
+            x=0.5,
+            y=0.5,
+            font_size=16,
+            font_color="#F8FAFC",
+            showarrow=False
+        )
+
         fig_donut.update_layout(
+            title=dict(text="<b>Account Distribution by Risk Tier</b>", font=dict(size=14, color="#F8FAFC")),
             height=320, 
-            margin=dict(l=20, r=20, t=40, b=20),
+            margin=dict(l=30, r=30, t=50, b=30),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font=dict(color="#CBD5E1"),
-            legend=dict(orientation="h", yanchor="bottom", y=-0.15, xanchor="center", x=0.5)
+            showlegend=False
         )
         st.plotly_chart(fig_donut, use_container_width=True)
 
