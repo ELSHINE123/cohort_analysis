@@ -334,19 +334,38 @@ with tab2:
     )
     st.plotly_chart(fig_waterfall, use_container_width=True)
 
-    with st.expander("🔍 View Complete Monthly Financial Reconciliation Table"):
+    with st.expander("🔍 View Complete Monthly Financial Reconciliation Table", expanded=True):
+        st.caption("📅 **Complete Fiscal Year View**: Showing all 12 billing periods (2025-01 through 2025-12) + FY 2025 Reconciliation Total.")
+        
         display_waterfall = df_waterfall.copy()
-        display_waterfall["billing_month"] = display_waterfall["billing_month"].dt.strftime("%Y-%m-%d")
+        display_waterfall["billing_month"] = display_waterfall["billing_month"].dt.strftime("%Y-%m")
+        
+        # Append FY 2025 Total reconciliation row
+        total_row = pd.DataFrame([{
+            "billing_month": "FY 2025 TOTAL",
+            "new_mrr": display_waterfall["new_mrr"].sum(),
+            "expansion_mrr": display_waterfall["expansion_mrr"].sum(),
+            "contraction_mrr": display_waterfall["contraction_mrr"].sum(),
+            "churn_mrr": display_waterfall["churn_mrr"].sum(),
+            "net_mrr_change": display_waterfall["net_mrr_change"].sum(),
+            "ending_mrr": display_waterfall["ending_mrr"].iloc[-1]
+        }])
+        reconciliation_df = pd.concat([display_waterfall, total_row], ignore_index=True)
+
         st.dataframe(
-            display_waterfall.style.format({
-                "new_mrr": "${:,.2f}",
-                "expansion_mrr": "${:,.2f}",
-                "contraction_mrr": "${:,.2f}",
-                "churn_mrr": "${:,.2f}",
-                "net_mrr_change": "${:,.2f}",
-                "ending_mrr": "${:,.2f}"
-            }),
-            use_container_width=True
+            reconciliation_df,
+            column_config={
+                "billing_month": st.column_config.TextColumn("Billing Period", width="medium"),
+                "new_mrr": st.column_config.NumberColumn("New MRR", format="$%.2f"),
+                "expansion_mrr": st.column_config.NumberColumn("Expansion MRR", format="$%.2f"),
+                "contraction_mrr": st.column_config.NumberColumn("Contraction MRR", format="$%.2f"),
+                "churn_mrr": st.column_config.NumberColumn("Churn MRR", format="$%.2f"),
+                "net_mrr_change": st.column_config.NumberColumn("Net Change", format="$%.2f"),
+                "ending_mrr": st.column_config.NumberColumn("Ending MRR", format="$%.2f")
+            },
+            height=505,
+            use_container_width=True,
+            hide_index=True
         )
 
 
