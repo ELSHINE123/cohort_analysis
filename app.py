@@ -376,7 +376,8 @@ with tab3:
         # Programmatically explode the Critical slice (pull = 0.22) and At-Risk (pull = 0.06)
         pull_map = {"Critical": 0.22, "At-Risk": 0.06, "Healthy": 0.0}
         pull_values = [pull_map.get(tier, 0.0) for tier in tier_counts["Risk Tier"]]
-        color_palette = {"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"}
+        # Palette B: High-Tech Neon (Magenta for Critical, Cyan for At-Risk, Emerald for Healthy)
+        color_palette = {"Healthy": "#10B981", "At-Risk": "#06B6D4", "Critical": "#EC4899"}
         slice_colors = [color_palette.get(tier, "#94A3B8") for tier in tier_counts["Risk Tier"]]
 
         critical_count = int(tier_counts[tier_counts["Risk Tier"] == "Critical"]["Account Count"].sum()) if "Critical" in tier_counts["Risk Tier"].values else 0
@@ -399,7 +400,7 @@ with tab3:
 
         # Center hole KPI badge
         fig_donut.add_annotation(
-            text=f"<b>{critical_count}</b><br><span style='font-size:10px;color:#F43F5E;font-weight:700;'>CRITICAL</span>",
+            text=f"<b>{critical_count}</b><br><span style='font-size:10px;color:#EC4899;font-weight:700;'>CRITICAL</span>",
             x=0.5,
             y=0.5,
             font_size=16,
@@ -419,31 +420,35 @@ with tab3:
         st.plotly_chart(fig_donut, use_container_width=True)
 
     with c2:
-        # Focus specifically on revenue at danger (At-Risk & Critical) so bars are tall and readable
+        # Focus specifically on revenue at danger (At-Risk & Critical)
         risk_df = filtered_df[filtered_df["churn_risk_tier"].isin(["Critical", "At-Risk"])]
         display_chart_df = risk_df if len(risk_df) > 0 else filtered_df
 
         plan_mrr = display_chart_df.groupby(["plan_tier", "churn_risk_tier"])["mrr_usd"].sum().reset_index()
         plan_mrr.columns = ["Plan Tier", "Risk Tier", "Total MRR"]
 
+        # Calculate dynamic headroom so outside labels never clip
+        max_bar_val = float(plan_mrr["Total MRR"].max()) if len(plan_mrr) > 0 else 5000.0
+
+        # Side-by-side grouped bars with Palette B (Cyan & Magenta)
         fig_bar = px.bar(
             plan_mrr,
             x="Plan Tier",
             y="Total MRR",
             color="Risk Tier",
-            barmode="stack",
-            color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"},
+            barmode="group",
+            color_discrete_map={"At-Risk": "#06B6D4", "Critical": "#EC4899", "Healthy": "#10B981"},
             category_orders={
                 "Plan Tier": ["Enterprise", "Growth", "Starter"],
-                "Risk Tier": ["Critical", "At-Risk", "Healthy"]
+                "Risk Tier": ["Critical", "At-Risk"]
             },
             title="<b>Revenue at Risk Exposure by Plan Tier ($)</b>"
         )
-        # Big, bold, clearly visible currency labels on every segment
+        # Floating outside labels: 100% visible above every bar
         fig_bar.update_traces(
             texttemplate="<b>$%{y:,.0f}</b>",
-            textposition="inside",
-            insidetextfont=dict(size=13, color="#FFFFFF", family="Arial Black")
+            textposition="outside",
+            textfont=dict(size=12, color="#F8FAFC", family="Arial Black")
         )
         fig_bar.update_layout(
             height=320, 
@@ -451,8 +456,6 @@ with tab3:
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font=dict(color="#CBD5E1"),
-            uniformtext_minsize=11,
-            uniformtext_mode="show",
             xaxis=dict(
                 title=dict(text="<b>Subscription Plan Tier</b>", font=dict(color="#F8FAFC", size=13)),
                 tickfont=dict(size=13, color="#F8FAFC", family="Arial Black"),
@@ -462,6 +465,7 @@ with tab3:
                 title=dict(text="<b>At-Risk Revenue ($)</b>", font=dict(color="#F8FAFC", size=13)),
                 tickfont=dict(size=12, color="#CBD5E1"),
                 tickprefix="$",
+                range=[0, max_bar_val * 1.25],
                 gridcolor="rgba(255,255,255,0.06)"
             ),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
