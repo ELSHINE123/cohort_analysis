@@ -343,36 +343,47 @@ with tab3:
             names="Risk Tier",
             hole=0.6,
             color="Risk Tier",
-            color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"}
+            color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"},
+            title="<b>Account Distribution by Risk Tier</b>"
         )
         fig_donut.update_layout(
-            height=300, 
-            margin=dict(l=10, r=10, t=10, b=10),
+            height=320, 
+            margin=dict(l=20, r=20, t=40, b=20),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#CBD5E1")
+            font=dict(color="#CBD5E1"),
+            legend=dict(orientation="h", yanchor="bottom", y=-0.15, xanchor="center", x=0.5)
         )
         st.plotly_chart(fig_donut, use_container_width=True)
 
     with c2:
-        tier_revenue = filtered_df.groupby("churn_risk_tier")["mrr_usd"].sum().reset_index()
-        tier_revenue.columns = ["Risk Tier", "Total MRR"]
+        # Cross-analyze MRR Exposure by Plan Tier and Risk Tier
+        plan_mrr = filtered_df.groupby(["plan_tier", "churn_risk_tier"])["mrr_usd"].sum().reset_index()
+        plan_mrr.columns = ["Plan Tier", "Risk Tier", "Total MRR"]
+
         fig_bar = px.bar(
-            tier_revenue,
-            x="Risk Tier",
+            plan_mrr,
+            x="Plan Tier",
             y="Total MRR",
             color="Risk Tier",
+            barmode="stack",
             color_discrete_map={"Healthy": "#10B981", "At-Risk": "#F59E0B", "Critical": "#F43F5E"},
-            text_auto="$.2s"
+            text_auto="$.2s",
+            category_orders={
+                "Plan Tier": ["Enterprise", "Growth", "Starter"],
+                "Risk Tier": ["Critical", "At-Risk", "Healthy"]
+            },
+            title="<b>MRR Exposure by Plan Tier ($)</b>"
         )
         fig_bar.update_layout(
-            height=300, 
-            margin=dict(l=10, r=10, t=10, b=10),
+            height=320, 
+            margin=dict(l=60, r=20, t=40, b=40),
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font=dict(color="#CBD5E1"),
-            xaxis=dict(gridcolor="rgba(255,255,255,0.06)"),
-            yaxis=dict(gridcolor="rgba(255,255,255,0.06)")
+            xaxis=dict(title="Subscription Plan", gridcolor="rgba(255,255,255,0.06)"),
+            yaxis=dict(title="Total Revenue ($)", gridcolor="rgba(255,255,255,0.06)"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_bar, use_container_width=True)
 
