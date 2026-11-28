@@ -477,8 +477,7 @@ Dashboards must prevent cognitive overload by structuring data along human visua
 | **Nov 2026** | **Phase 3** | Behavioral Scoring Engine | Multi-table analytical joins (`LEFT JOIN`), NULL-poisoning prevention via `COALESCE()`, conditional aggregation rolling windows (14d vs 45d decay), 3-pillar health scoring (0–100), automated churn risk tiering (Healthy, At-Risk, Critical). |
 | **Nov 2026** | **Phase 4** | Python Analytical Bridge & Engine | Service Layer pattern, `pathlib.Path(__file__)` deterministic anchoring, DuckDB in-memory Arrow-to-Pandas execution, module vs script identity (`__name__ == '__main__'`), terminal quality-control test bench. |
 | **Nov 2026** | **Phase 5** | Executive Streamlit Dashboard | Reactive execution lifecycle, `@st.cache_resource` memoization, 6-metric KPI ribbon, Tidy-to-Matrix pivoting (`df.pivot`), Plotly triangular heatmap, dual-axis financial waterfall, client-side in-memory slicing, pre-attentive semantic progress bars, CSV operational export. |
-| *Upcoming* | **Phase 6** | Pluggable Ingestion Adapters | Batch file parsers, CSV/Parquet adapters, API batch payload handlers. |
-| *Upcoming* | **Phase 7** | Output Acquisition Layer | FastAPI REST endpoints, JSON alert formatting, automated Slack/webhook payload generators. |
-| *Upcoming* | **Phase 8** | Automated Testing & Pytest | End-to-end integration tests, SQL model regression tests, Pydantic edge validation tests. |
-| *Upcoming* | **Phase 9** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
+| **In Progress** | **Phase 6** | Pluggable Ingestion Adapters | Batch CSV/Parquet parsers, row-level Pydantic edge validation, quarantine error reporting, dynamic DuckDB view binding. |
+| *Upcoming* | **Phase 7** | Automated Testing & Pytest | End-to-end integration tests, SQL model regression tests, Pydantic edge validation tests. |
+| *Upcoming* | **Phase 8** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
 

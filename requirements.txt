@@ -5,18 +5,13 @@ pydantic>=2.10.0
 pandas>=2.2.0
 numpy>=2.1.0
 
-#Synthentic Saas Data Simulator
+#Synthetic SaaS Data Simulator
 faker>=33.1.0
 
-#Programmatic API Layer
-fastapi>=0.115.0
-uvicorn[standard]>=0.32.0
-
-#web Control Center & Visualization
+#Web Control Center & Visualization
 streamlit>=1.40.0
 plotly>=5.24.0
 
 # Environment & Testing
 python-dotenv>=1.0.1
 pytest>=8.3.0
-httpx>=0.28.0
