@@ -494,6 +494,6 @@ Dashboards must prevent cognitive overload by structuring data along human visua
 | **Nov 2026** | **Phase 4** | Python Analytical Bridge & Engine | Service Layer pattern, `pathlib.Path(__file__)` deterministic anchoring, DuckDB in-memory Arrow-to-Pandas execution, module vs script identity (`__name__ == '__main__'`), terminal quality-control test bench. |
 | **Nov 2026** | **Phase 5** | Executive Streamlit Dashboard | Reactive execution lifecycle, `@st.cache_resource` memoization, 6-metric KPI ribbon, Tidy-to-Matrix pivoting (`df.pivot`), Plotly triangular heatmap, dual-axis financial waterfall, client-side in-memory slicing, pre-attentive semantic progress bars, CSV operational export. |
 | **Nov 2026** | **Phase 6** | Pluggable Ingestion Adapters | Batch CSV/Parquet parsers, row-level Pydantic edge validation, quarantine error reporting, dynamic DuckDB view binding, session-isolated Streamlit uploader. |
-| **In Progress** | **Phase 7** | Automated Testing & Pytest | End-to-end integration tests, SQL model regression tests, Pydantic edge validation tests. |
-| *Upcoming* | **Phase 8** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
+| **Nov 2026** | **Phase 7** | Automated Testing & Pytest | 16 passing `pytest` tests: Pydantic boundary & enum checks, quarantine ingestion isolation, DuckDB SQL invariants (M0=100%, MRR balance equation, health tier bounds). |
+| **Next** | **Phase 8** | Deployment & Documentation | Production README, Streamlit Community Cloud live deployment, portfolio presentation. |
 
