@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from src.adapters.file_loader import load_and_validate
 from src.engine.analytics import AnalyticsEngine
 
 # ==============================================================================
@@ -100,18 +101,84 @@ st.markdown("""
 
 
 # ==============================================================================
-# 2. CACHED ANALYTICS ENGINE & DATA PRE-LOADING
+# 2. SESSION-ISOLATED ANALYTICS ENGINE & PLUGGABLE DATA INGESTION
 # ==============================================================================
-@st.cache_resource
-def get_engine() -> AnalyticsEngine:
-    return AnalyticsEngine()
+if "analytics_engine" not in st.session_state:
+    st.session_state["analytics_engine"] = AnalyticsEngine()
+if "uploaded_signatures" not in st.session_state:
+    st.session_state["uploaded_signatures"] = {}
+if "ingestion_reports" not in st.session_state:
+    st.session_state["ingestion_reports"] = {}
 
-engine = get_engine()
+engine: AnalyticsEngine = st.session_state["analytics_engine"]
+
+with st.sidebar:
+    st.markdown("## ⚡ **PulseFlow**")
+    st.caption("Enterprise Telemetry & Revenue Intelligence")
+
+    with st.expander("🏢 Company Profile", expanded=False):
+        st.markdown("**PulseFlow Analytics, Inc.**")
+        st.markdown("• **Industry:** B2B Product Observability")
+        st.markdown("• **Stage:** Series B • $1.57M ARR")
+        st.markdown("• **Model:** Tiered Seats (Starter, Growth, Enterprise)")
+        st.markdown("• **Portfolio:** 381 Active Accounts • 3,450+ Seats")
+        st.markdown("• **HQ:** San Francisco, CA")
+
+    with st.expander("📤 Upload Custom Data (CSV / Parquet)", expanded=False):
+        st.caption("Upload custom tables validated at the edge by Pydantic.")
+        for ds_key, ds_label in (
+            ("subscriptions", "Subscriptions Table"),
+            ("product_events", "Product Events Table"),
+            ("support_tickets", "Support Tickets Table"),
+        ):
+            uploaded_file = st.file_uploader(
+                ds_label,
+                type=["csv", "parquet"],
+                key=f"uploader_{ds_key}",
+            )
+            if uploaded_file is not None:
+                sig = (uploaded_file.name, uploaded_file.size)
+                if st.session_state["uploaded_signatures"].get(ds_key) != sig:
+                    try:
+                        res = load_and_validate(uploaded_file, ds_key, filename=uploaded_file.name)
+                        if res.valid_count > 0:
+                            engine.register_dataframe(ds_key, res.valid_df)
+                        st.session_state["uploaded_signatures"][ds_key] = sig
+                        st.session_state["ingestion_reports"][ds_key] = res
+                    except ValueError as err:
+                        st.error(f"{ds_label}: {err}")
+
+            report = st.session_state["ingestion_reports"].get(ds_key)
+            if report is not None:
+                st.caption(
+                    f"✅ {report.valid_count:,} valid • ⚠️ {report.error_count:,} quarantined"
+                )
+                if report.error_count > 0:
+                    st.download_button(
+                        label=f"⬇️ {ds_key} Errors (CSV)",
+                        data=report.errors_df.to_csv(index=False).encode("utf-8"),
+                        file_name=f"{ds_key}_quarantined_rows.csv",
+                        mime="text/csv",
+                        key=f"dl_err_{ds_key}",
+                    )
+
+        if st.session_state["uploaded_signatures"]:
+            if st.button("🔄 Reset to Sample Data", key="btn_reset_sample_data"):
+                engine.reset_to_default_sources()
+                st.session_state["uploaded_signatures"] = {}
+                st.session_state["ingestion_reports"] = {}
+                st.rerun()
+
+    st.markdown("---")
 
 # Fetch analytical datasets from DuckDB
 df_waterfall = engine.get_mrr_waterfall()
 df_health = engine.get_health_scores()
 df_cohort = engine.get_cohort_retention()
+
+if df_waterfall.empty or df_health.empty:
+    st.warning("⚠️ Active dataset produced no analytical rows. Check uploaded files or reset to sample data.")
+    st.stop()
 
 # Ensure proper date sorting and formatting
 df_waterfall["billing_month"] = pd.to_datetime(df_waterfall["billing_month"])
@@ -151,21 +218,9 @@ st.divider()
 
 
 # ==============================================================================
-# 4. SIDEBAR CONTROLS (GLOBAL FILTERS & COMPANY PROFILE)
+# 4. SIDEBAR CONTROLS (GLOBAL FILTERS)
 # ==============================================================================
 with st.sidebar:
-    st.markdown("## ⚡ **PulseFlow**")
-    st.caption("Enterprise Telemetry & Revenue Intelligence")
-
-    with st.expander("🏢 Company Profile", expanded=False):
-        st.markdown("**PulseFlow Analytics, Inc.**")
-        st.markdown("• **Industry:** B2B Product Observability")
-        st.markdown("• **Stage:** Series B • $1.57M ARR")
-        st.markdown("• **Model:** Tiered Seats (Starter, Growth, Enterprise)")
-        st.markdown("• **Portfolio:** 381 Active Accounts • 3,450+ Seats")
-        st.markdown("• **HQ:** San Francisco, CA")
-
-    st.markdown("---")
     st.header("🎛️ Control Panel")
     st.caption("Filter and simulate early-warning triggers across portfolio accounts.")
 
