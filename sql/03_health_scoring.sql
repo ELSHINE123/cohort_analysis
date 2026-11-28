@@ -1,16 +1,24 @@
+-- Anchor rolling windows dynamically to the latest event date in the dataset
+WITH event_anchor AS (
+    SELECT MAX(event_date)::DATE AS anchor_date
+    FROM product_events
+),
+
 -- Calculating Usage Metrics
-WITH usage_metrics AS (
+usage_metrics AS (
     SELECT
-        account_id,
+        pe.account_id,
         -- Total Interactions = logins + feature clicks
         -- Window 1: Recent (Last 14 days)
-        ROUND(SUM(CASE WHEN event_date >= DATE '2025-12-17' THEN (login_count + feature_clicks) ELSE 0 END) / 14.0, 2) AS recent_daily_events,
+        ROUND(SUM(CASE WHEN pe.event_date >= ea.anchor_date - INTERVAL '14 days' THEN (pe.login_count + pe.feature_clicks) ELSE 0 END) / 14.0, 2) AS recent_daily_events,
         -- Window 2: Baseline (Days 15 to 45 ago)
-        ROUND(SUM( CASE WHEN event_date BETWEEN DATE '2025-11-16' AND DATE '2025-12-16' THEN (login_count + feature_clicks) ELSE 0 END)/ 31.0, 2) AS baseline_daily_events
+        ROUND(SUM(CASE WHEN pe.event_date BETWEEN ea.anchor_date - INTERVAL '45 days' AND ea.anchor_date - INTERVAL '15 days' THEN (pe.login_count + pe.feature_clicks) ELSE 0 END) / 31.0, 2) AS baseline_daily_events
     FROM
-        read_parquet('data/sample/product_events.parquet')
+        product_events pe
+    CROSS JOIN
+        event_anchor ea
     GROUP BY
-        account_id
+        pe.account_id
 ),
 
 -- Step 2: Customer Frustration and Support SLA Breaches (30 Points)
@@ -22,7 +30,7 @@ support_friction AS (
         -- Count of tickets exceeding 48 hours to resolve
         SUM(CASE WHEN resolution_hours > 48.0 THEN 1 ELSE 0 END) AS sla_breached_tickets
     FROM
-        read_parquet('data/sample/support_tickets.parquet')
+        support_tickets
         GROUP BY account_id
 ),
 
@@ -35,8 +43,8 @@ latest_subscription AS (
             ELSE 0
         END AS billing_score
     FROM
-        read_parquet('data/sample/subscriptions.parquet')
-    WHERE billing_month = (SELECT MAX(billing_month) FROM read_parquet('data/sample/subscriptions.parquet')
+        subscriptions
+    WHERE billing_month = (SELECT MAX(billing_month) FROM subscriptions
     )
       AND status = 'Active'
 ),

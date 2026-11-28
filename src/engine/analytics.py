@@ -4,28 +4,60 @@ from typing import Optional
 import duckdb
 import pandas as pd  
 
-# Reslove the project root:.../cohort_analysis/
+# Resolve the project root: .../cohort_analysis/
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_SQL_DIR = PROJECT_ROOT / 'sql'
+DEFAULT_SQL_DIR = PROJECT_ROOT / "sql"
+DEFAULT_DATA_DIR = PROJECT_ROOT / "data" / "sample"
+CANONICAL_TABLES = ("subscriptions", "product_events", "support_tickets")
+
 
 class AnalyticsEngine:
     """
     Decoupled analytical query engine powered by DuckDB.
-    Executes version-controlled SQL models against parquet datasets.
-
+    Executes version-controlled SQL models against registered Parquet views
+    or in-memory validated DataFrames.
     """
 
-    def __init__(self, sql_dir: Optional[Path] = None, connection:
-        Optional[duckdb.DuckDBPyConnection] = None):
-
+    def __init__(
+        self,
+        sql_dir: Optional[Path] = None,
+        data_dir: Optional[Path] = None,
+        connection: Optional[duckdb.DuckDBPyConnection] = None,
+    ):
         """
-        Initialize the engine with an optional SQL directory or DuckDB connection
+        Initialize the engine with optional SQL/data directories or DuckDB connection.
         """
         self.sql_dir = sql_dir or DEFAULT_SQL_DIR
+        self.data_dir = data_dir or DEFAULT_DATA_DIR
 
         # If no connection is passed, use a default in-process DuckDB session
-    
         self.con = connection or duckdb.connect()
+        self.reset_to_default_sources()
+
+    def reset_to_default_sources(self) -> None:
+        """Bind canonical logical views to the default sample Parquet files."""
+        for table_name in CANONICAL_TABLES:
+            parquet_path = self.data_dir / f"{table_name}.parquet"
+            if not parquet_path.exists():
+                raise FileNotFoundError(f"Default dataset not found: {parquet_path}")
+            self.con.execute(
+                f"CREATE OR REPLACE VIEW {table_name} AS "
+                f"SELECT * FROM read_parquet('{parquet_path.as_posix()}')"
+            )
+
+    def register_dataframe(self, table_name: str, df: pd.DataFrame) -> None:
+        """
+        Swap a canonical logical view in DuckDB with an in-memory DataFrame.
+        """
+        if table_name not in CANONICAL_TABLES:
+            allowed = ", ".join(CANONICAL_TABLES)
+            raise ValueError(f"Invalid table '{table_name}'. Must be one of: {allowed}")
+
+        temp_name = f"_uploaded_{table_name}"
+        self.con.register(temp_name, df)
+        self.con.execute(
+            f"CREATE OR REPLACE VIEW {table_name} AS SELECT * FROM {temp_name}"
+        )
 
     def _load_sql(self, filename: str) -> str:
         """

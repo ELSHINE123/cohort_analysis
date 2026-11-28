@@ -13,7 +13,7 @@ WITH account_lags AS (
             PARTITION BY account_id
             ORDER BY billing_month
         ) AS prior_mrr
-        FROM read_parquet('data/sample/subscriptions.parquet')
+        FROM subscriptions
 ),
 
 -- Step 2: Reuse all columns from step 1, and append the movement calculations

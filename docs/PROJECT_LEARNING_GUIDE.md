@@ -467,7 +467,23 @@ Dashboards must prevent cognitive overload by structuring data along human visua
 
 ---
 
-## 11. Learning Milestones & Changelog
+## 11. Pluggable Ingestion Adapters & Logical View Decoupling (Phase 6)
+
+### 6 Core Data Engineering Patterns in `src/adapters/file_loader.py`
+* **The Adapter Pattern:** Wraps `.csv`, `.parquet`, and in-memory Streamlit upload streams behind one uniform `load_and_validate()` interface so downstream SQL never cares about the source format.
+* **Schema-on-Write & Fail-Fast Header Checks:** Inspects `model_cls.model_fields` using set subtraction (`required_cols - set(df.columns)`) before iterating rows, failing immediately if mandatory columns are missing.
+* **The Quarantine / Dead-Letter Pattern:** Isolates invalid rows into `errors_df` (`row_index` + exact Pydantic diagnostic message) while passing all valid rows (`valid_df`) downstream so a few bad rows never crash a 5,000-row upload.
+* **The Registry Pattern (`SCHEMA_REGISTRY`):** Maps dataset names to Pydantic models in a single dictionary instead of repeating `if/elif` validation blocks.
+* **Data Transfer Object (`@dataclass IngestionResult`):** Packages `valid_df`, `errors_df`, and row counts into an explicit, self-documenting container.
+* **Null Impedance Mismatch (`NaN` $\rightarrow$ `None`):** Converts Pandas `NaN`/`NaT` into Python `None` via `raw_df.astype(object).where(pd.notnull(raw_df), None)` so `Optional` fields like `resolution_hours` validate cleanly.
+
+### Logical View Decoupling in DuckDB (`AnalyticsEngine`)
+* **Problem:** Hardcoding `read_parquet('data/sample/...')` inside `.sql` files couples analytical logic to static files on disk.
+* **Solution:** SQL models query logical view names (`subscriptions`, `product_events`, `support_tickets`), while `AnalyticsEngine` binds those views dynamically in DuckDB—defaulting to sample Parquet files on startup and swapping in-memory uploaded DataFrames via `register_dataframe()` with zero disk writes.
+
+---
+
+## 12. Learning Milestones & Changelog
 
 | Date | Phase | Key Milestone Completed | Concepts Mastered |
 | :--- | :--- | :--- | :--- |

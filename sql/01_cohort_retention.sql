@@ -7,7 +7,7 @@ WITH account_cohorts AS (
         plan_tier,
         signup_date,
         DATE_TRUNC('month', signup_date)::DATE AS cohort_month
-    FROM read_parquet('data/sample/subscriptions.parquet')
+    FROM subscriptions
     GROUP BY
         account_id,
         account_name,
@@ -24,7 +24,7 @@ WITH account_cohorts AS (
             COUNT(DISTINCT s.account_id) AS starting_acc,
             -- Sum total starting revenue (MRR) at Month O
             ROUND(SUM(s.mrr_usd)) AS starting_mrr
-        FROM read_parquet('data/sample/subscriptions.parquet') s
+        FROM subscriptions s
         JOIN account_cohorts ac ON s.account_id = ac.account_id
         -- Filter for the signup month (Month 0)
         WHERE s.billing_month = ac.cohort_month
@@ -42,7 +42,7 @@ WITH account_cohorts AS (
             COUNT(DISTINCT CASE WHEN s.status = 'Active' THEN s.account_id END) AS active_accounts,
             -- Sum revenue from actively billed accounts
             ROUND(SUM(CASE WHEN s.status = 'Active' THEN s.mrr_usd ELSE 0 END), 2) AS active_mrr
-            FROM read_parquet('data/sample/subscriptions.parquet') s
+            FROM subscriptions s
             JOIN account_cohorts ac ON s.account_id = ac.account_id
             GROUP BY
                 ac.cohort_month,
