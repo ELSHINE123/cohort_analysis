@@ -19,6 +19,8 @@ data/processed/
 *.duckdb.wal
 *.parquet
 *.csv
+# Keep synthetic benchmark Parquet fixtures for Streamlit Cloud cold starts
+!data/sample/*.parquet
 
 # OS & Editor Metadata
 .DS_Store
