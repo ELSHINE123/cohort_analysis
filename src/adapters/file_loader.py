@@ -37,6 +37,7 @@ def _read_tabular_source(
     filename: str | None = None,
 ) -> pd.DataFrame:
     """Read a CSV or Parquet file path or binary stream into a DataFrame."""
+    # Streamlit's UploadedFile is an in-memory stream (no disk path), so check .name to detect extension
     resolved_name = filename or getattr(file_source, "name", None) or str(file_source)
     suffix = Path(resolved_name).suffix.lower()
 
@@ -56,11 +57,13 @@ def _validate_required_columns(
     dataset_type: str,
 ) -> None:
     """Fail fast if required schema columns are missing from the uploaded file."""
+    # Pull mandatory columns directly from Pydantic so schemas.py stays the single source of truth
     required_cols = {
         name
         for name, field in model_cls.model_fields.items()
         if field.is_required()
     }
+    # Set subtraction immediately surfaces missing headers before iterating thousands of rows
     missing = sorted(required_cols - set(df.columns))
     if missing:
         raise ValueError(
@@ -95,9 +98,11 @@ def load_and_validate(
 
     for row_idx, row in enumerate(normalized_df.to_dict(orient="records")):
         try:
+            # Unpack row dict as keyword args to enforce types, enums, and numeric bounds
             record = model_cls(**row)
             valid_records.append(record.model_dump())
         except ValidationError as exc:
+            # Quarantine bad rows with diagnostics instead of crashing the whole upload
             error_msg = "; ".join(
                 f"{'.'.join(str(loc) for loc in err['loc'])}: {err['msg']}"
                 for err in exc.errors()

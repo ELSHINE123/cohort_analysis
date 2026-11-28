@@ -103,6 +103,8 @@ st.markdown("""
 # ==============================================================================
 # 2. SESSION-ISOLATED ANALYTICS ENGINE & PLUGGABLE DATA INGESTION
 # ==============================================================================
+# Store DuckDB engine per user session (not @st.cache_resource) so one user's
+# uploaded CSV never leaks into another user's dashboard view.
 if "analytics_engine" not in st.session_state:
     st.session_state["analytics_engine"] = AnalyticsEngine()
 if "uploaded_signatures" not in st.session_state:
@@ -137,11 +139,13 @@ with st.sidebar:
                 key=f"uploader_{ds_key}",
             )
             if uploaded_file is not None:
+                # Cache (name, size) signature so Streamlit reruns (sliders/tabs) don't re-validate every row
                 sig = (uploaded_file.name, uploaded_file.size)
                 if st.session_state["uploaded_signatures"].get(ds_key) != sig:
                     try:
                         res = load_and_validate(uploaded_file, ds_key, filename=uploaded_file.name)
                         if res.valid_count > 0:
+                            # Swap only the DuckDB logical view in memory; original Parquet files stay untouched
                             engine.register_dataframe(ds_key, res.valid_df)
                         st.session_state["uploaded_signatures"][ds_key] = sig
                         st.session_state["ingestion_reports"][ds_key] = res
